@@ -237,8 +237,8 @@ export const QuizModal: React.FC<QuizModalProps> = ({
       return;
     }
     const url = renderCertificateDataUrl({
-      fullName: fullName.trim() || 'Khách Tham Quan',
-      dob: dob.trim() || '19.05.2000',
+      fullName: fullName.trim() || 'Phạm Minh Mẫn',
+      dob: dob.trim() || '01.01.2000',
       organization: organization.trim(),
       issueDate: new Date(),
       issueNumber,
@@ -350,7 +350,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                   <label>Họ và tên (*)</label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: Võ Hoàng Linh Thi"
+                    placeholder="Ví dụ: Phạm Minh Mẫn"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                   />
@@ -359,7 +359,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                   <label>Ngày tháng năm sinh (*)</label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: 19/05/2008"
+                    placeholder="Ví dụ: 01/01/2000"
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
                   />
@@ -368,7 +368,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                   <label>Đơn vị / Trường lớp (Tùy chọn)</label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: Trường THCS Bình Trưng"
+                    placeholder="Ví dụ: TH Nguyễn Hiền"
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
                   />
