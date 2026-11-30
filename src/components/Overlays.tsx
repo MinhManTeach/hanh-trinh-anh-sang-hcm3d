@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
   CheckCircle2,
+  Compass,
+  Download,
   ExternalLink,
+  Lock,
   MapPin,
   MessageSquarePlus,
   Quote,
+  RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -15,14 +20,23 @@ import {
   QUIZ_QUESTIONS,
   type ExhibitItem,
 } from '../data/museumData';
+import { renderCertificateDataUrl } from '../utils/certificateGenerator';
 
 /* 1. Exhibit Detail Modal */
 interface ExhibitModalProps {
   exhibit: ExhibitItem;
+  discoveredCount: number;
+  totalCount: number;
   onClose: () => void;
 }
 
-export const ExhibitModal: React.FC<ExhibitModalProps> = ({ exhibit, onClose }) => {
+export const ExhibitModal: React.FC<ExhibitModalProps> = ({
+  exhibit,
+  discoveredCount,
+  totalCount,
+  onClose,
+}) => {
+  const isAllDone = discoveredCount >= totalCount;
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card exhibit-modal" onClick={(e) => e.stopPropagation()}>
@@ -33,6 +47,9 @@ export const ExhibitModal: React.FC<ExhibitModalProps> = ({ exhibit, onClose }) 
         <div className="exhibit-badge-row">
           <span className="year-pill" style={{ backgroundColor: exhibit.accentColor }}>
             {exhibit.year}
+          </span>
+          <span className="type-pill">
+            {exhibit.type === 'pedestal' ? 'Hiện vật 3D' : 'Sự kiện trên tường'}
           </span>
           <span className="location-pill">
             <MapPin size={14} /> {exhibit.locationRef}
@@ -70,10 +87,10 @@ export const ExhibitModal: React.FC<ExhibitModalProps> = ({ exhibit, onClose }) 
 
         <div className="exhibit-footer">
           <span className="collected-tag">
-            <CheckCircle2 size={16} /> Đã ghi nhận vào Hộ chiếu Di sản
+            <CheckCircle2 size={16} /> Đã xem ({discoveredCount}/{totalCount})
           </span>
           <button className="btn-primary" onClick={onClose}>
-            Tiếp tục tham quan
+            {isAllDone ? '🎉 Mở bộ câu hỏi nhận Chứng nhận' : 'Tiếp tục tham quan'}
           </button>
         </div>
       </div>
@@ -159,70 +176,292 @@ export const SitesDrawer: React.FC<SitesDrawerProps> = ({ onClose }) => {
   );
 };
 
-/* 3. Quiz & Heritage Passport Modal */
+/* 3. Quiz & Certificate of Completion Modal */
 interface QuizModalProps {
   discoveredIds: Set<string>;
+  onNavigateToExhibit: (exhibit: ExhibitItem) => void;
   onClose: () => void;
 }
 
-export const QuizModal: React.FC<QuizModalProps> = ({ discoveredIds, onClose }) => {
+export const QuizModal: React.FC<QuizModalProps> = ({
+  discoveredIds,
+  onNavigateToExhibit,
+  onClose,
+}) => {
+  const [fullName, setFullName] = useState(() => localStorage.getItem('hcm3d_cert_name') || '');
+  const [dob, setDob] = useState(() => localStorage.getItem('hcm3d_cert_dob') || '');
+  const [organization, setOrganization] = useState(
+    () => localStorage.getItem('hcm3d_cert_org') || ''
+  );
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [certDataUrl, setCertDataUrl] = useState<string | null>(null);
+
+  const issueNumber = useMemo(() => {
+    const saved = sessionStorage.getItem('hcm3d_issue_no');
+    if (saved) return saved;
+    const num = `${Math.floor(10 + Math.random() * 89)}/HTAS-3D`;
+    sessionStorage.setItem('hcm3d_issue_no', num);
+    return num;
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hcm3d_cert_name', fullName);
+      localStorage.setItem('hcm3d_cert_dob', dob);
+      localStorage.setItem('hcm3d_cert_org', organization);
+    } catch {
+      // ignore storage errors
+    }
+  }, [fullName, dob, organization]);
+
+  const pedestals = EXHIBITS.filter((e) => e.type === 'pedestal');
+  const wallEvents = EXHIBITS.filter((e) => e.type === 'wall');
+  const viewedPedestals = pedestals.filter((e) => discoveredIds.has(e.id));
+  const viewedWalls = wallEvents.filter((e) => discoveredIds.has(e.id));
+
+  const unlockedQuiz = discoveredIds.size >= EXHIBITS.length;
+  const unviewedItems = EXHIBITS.filter((e) => !discoveredIds.has(e.id));
+
+  const answeredCount = Object.keys(answers).length;
   const score = QUIZ_QUESTIONS.reduce(
     (acc, q) => (answers[q.id] === q.correctIndex ? acc + 1 : acc),
     0
   );
+  const allCorrect = score === QUIZ_QUESTIONS.length;
+  const hasPersonalInfo = fullName.trim().length > 0 && dob.trim().length > 0;
+
+  // Render or update certificate preview whenever 10/10 is reached
+  useEffect(() => {
+    if (!unlockedQuiz || !allCorrect) {
+      setCertDataUrl(null);
+      return;
+    }
+    const url = renderCertificateDataUrl({
+      fullName: fullName.trim() || 'Khách Tham Quan',
+      dob: dob.trim() || '19.05.2000',
+      organization: organization.trim(),
+      issueDate: new Date(),
+      issueNumber,
+    });
+    setCertDataUrl(url);
+  }, [unlockedQuiz, allCorrect, fullName, dob, organization, issueNumber]);
+
+  const handleRetryWrong = () => {
+    setAnswers((prev) => {
+      const next: Record<number, number> = {};
+      QUIZ_QUESTIONS.forEach((q) => {
+        if (prev[q.id] === q.correctIndex) {
+          next[q.id] = prev[q.id];
+        }
+      });
+      return next;
+    });
+  };
+
+  const handleDownloadCertificate = () => {
+    if (!certDataUrl) return;
+    const safeName = (fullName.trim() || 'Khach-Tham-Quan')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9-_]+/g, '-');
+    const a = document.createElement('a');
+    a.href = certDataUrl;
+    a.download = `Giay-Chung-Nhan-HCM3D-${safeName}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card wide-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>
+        <button className="modal-close" onClick={onClose} aria-label="Đóng">
           <X size={20} />
         </button>
 
         <div className="passport-banner">
-          <Award size={28} />
+          <Award size={30} />
           <div>
-            <h3>Hộ Chiếu Di Sản & Trắc Nghiệm</h3>
+            <h3>Khảo Thí & Cấp Giấy Chứng Nhận Hoàn Thành</h3>
             <p>
-              Đã khám phá <strong>{discoveredIds.size}</strong> / {EXHIBITS.length} hiện vật trong
-              không gian 3D · Điểm trắc nghiệm: <strong>{score}</strong>/{QUIZ_QUESTIONS.length}
+              Hiện vật 3D: <strong>{viewedPedestals.length}</strong>/{pedestals.length} · Sự kiện
+              trên tường: <strong>{viewedWalls.length}</strong>/{wallEvents.length} · Trắc nghiệm:{' '}
+              <strong>{score}</strong>/{QUIZ_QUESTIONS.length} câu đúng
             </p>
           </div>
         </div>
 
-        <div className="quiz-list">
-          {QUIZ_QUESTIONS.map((q, idx) => {
-            const chosen = answers[q.id];
-            const answered = chosen !== undefined;
-            return (
-              <div key={q.id} className="quiz-item">
-                <p className="quiz-q">
-                  <strong>Câu {idx + 1}:</strong> {q.question}
+        {/* Phase 1: Must inspect all 8 3D artifacts and all 8 wall events first */}
+        {!unlockedQuiz && (
+          <div className="unlock-gate-box">
+            <div className="unlock-gate-header">
+              <Lock size={22} className="unlock-icon" />
+              <div>
+                <h4>Hãy hoàn thành tham quan đủ 16/16 mục để mở bộ câu hỏi cấp Chứng nhận</h4>
+                <p>
+                  Bạn cần xem đủ <strong>8 hiện vật 3D</strong> và đọc đủ{' '}
+                  <strong>8 sự kiện trên tường</strong>. Dưới đây là{' '}
+                  <strong>{unviewedItems.length} mục</strong> bạn chưa xem (nhấn để di chuyển tới
+                  ngay):
                 </p>
-                <div className="quiz-options">
-                  {q.options.map((opt, oIdx) => {
-                    let cls = 'quiz-opt';
-                    if (answered) {
-                      if (oIdx === q.correctIndex) cls += ' correct';
-                      else if (oIdx === chosen) cls += ' wrong';
-                    }
-                    return (
-                      <button
-                        key={oIdx}
-                        className={cls}
-                        disabled={answered}
-                        onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-                {answered && <p className="quiz-explain">{q.explanation}</p>}
               </div>
-            );
-          })}
-        </div>
+            </div>
+
+            <div className="unviewed-grid">
+              {unviewedItems.map((item) => (
+                <button
+                  key={item.id}
+                  className="unviewed-chip"
+                  onClick={() => onNavigateToExhibit(item)}
+                >
+                  <img src={item.imageUrl} alt={item.title} className="unviewed-thumb" />
+                  <div className="unviewed-meta">
+                    <span className="unviewed-badge">
+                      {item.type === 'pedestal' ? 'Hiện vật 3D' : 'Sự kiện tường'} · {item.year}
+                    </span>
+                    <strong>{item.title}</strong>
+                    <small>
+                      <Compass size={12} /> Nhấn để đi tới xem ngay
+                    </small>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Phase 2: All 16 items viewed -> Visitor Info Form + 10/10 Quiz + Certificate Download */}
+        {unlockedQuiz && (
+          <>
+            <div className="unlocked-congrats-bar">
+              <Sparkles size={20} />
+              <span>
+                Chúc mừng! Bạn đã xem đủ <strong>8/8 Hiện vật 3D</strong> và đọc đủ{' '}
+                <strong>8/8 Sự kiện trên tường</strong>. Hãy điền thông tin cá nhân và trả lời đúng{' '}
+                <strong>10/10 câu hỏi</strong> để nhận Giấy Chứng Nhận!
+              </span>
+            </div>
+
+            {/* Personal Info Form for Certificate */}
+            <div className="cert-form-card">
+              <h4>1. Thông tin người nhận Giấy Chứng Nhận</h4>
+              <div className="cert-form-grid">
+                <div className="cert-field">
+                  <label>Họ và tên (*)</label>
+                  <input
+                    type="text"
+                    placeholder="Ví dụ: Võ Hoàng Linh Thi"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </div>
+                <div className="cert-field">
+                  <label>Ngày tháng năm sinh (*)</label>
+                  <input
+                    type="text"
+                    placeholder="Ví dụ: 19/05/2008"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                  />
+                </div>
+                <div className="cert-field">
+                  <label>Đơn vị / Trường lớp (Tùy chọn)</label>
+                  <input
+                    type="text"
+                    placeholder="Ví dụ: Trường THCS Bình Trưng"
+                    value={organization}
+                    onChange={(e) => setOrganization(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Certificate Section when 10/10 achieved */}
+            {allCorrect && certDataUrl && (
+              <div className="certificate-showcase">
+                <div className="certificate-showcase-header">
+                  <div>
+                    <h4>🎉 Chúc mừng bạn đã đạt 10/10 câu hỏi!</h4>
+                    <p>
+                      {hasPersonalInfo
+                        ? 'Giấy chứng nhận của bạn đã sẵn sàng để tải về máy.'
+                        : 'Hãy nhập đầy đủ Họ và tên & Ngày tháng năm sinh ở mục 1 phía trên để hiển thị đúng trên Giấy chứng nhận.'}
+                    </p>
+                  </div>
+                  <button className="btn-gold-download" onClick={handleDownloadCertificate}>
+                    <Download size={18} /> Tải Giấy Chứng Nhận Về Máy (.PNG)
+                  </button>
+                </div>
+
+                <div className="certificate-preview-frame">
+                  <img
+                    src={certDataUrl}
+                    alt="Giấy chứng nhận hoàn thành"
+                    className="certificate-preview-img"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 10 Questions List */}
+            <div className="quiz-section-header">
+              <h4>
+                2. Bộ 10 Câu Hỏi Khảo Thí Lịch Sử ({score}/{QUIZ_QUESTIONS.length} câu đúng)
+              </h4>
+              {answeredCount > score && (
+                <button className="btn-secondary btn-sm" onClick={handleRetryWrong}>
+                  <RotateCcw size={15} /> Làm lại các câu sai
+                </button>
+              )}
+            </div>
+
+            <div className="quiz-list">
+              {QUIZ_QUESTIONS.map((q, idx) => {
+                const chosen = answers[q.id];
+                const answered = chosen !== undefined;
+                return (
+                  <div key={q.id} className="quiz-item">
+                    <p className="quiz-q">
+                      <strong>Câu {idx + 1}:</strong> {q.question}
+                    </p>
+                    <div className="quiz-options">
+                      {q.options.map((opt, oIdx) => {
+                        let cls = 'quiz-opt';
+                        if (answered) {
+                          if (oIdx === q.correctIndex) cls += ' correct';
+                          else if (oIdx === chosen) cls += ' wrong';
+                        }
+                        return (
+                          <button
+                            key={oIdx}
+                            className={cls}
+                            disabled={answered}
+                            onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {answered && <p className="quiz-explain">{q.explanation}</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {answeredCount === QUIZ_QUESTIONS.length && !allCorrect && (
+              <div className="retry-footer-banner">
+                <span>
+                  Bạn đã trả lời đúng <strong>{score}/10</strong> câu. Cần đạt tuyệt đối{' '}
+                  <strong>10/10</strong> để xuất hiện Giấy chứng nhận hoàn thành!
+                </span>
+                <button className="btn-primary" onClick={handleRetryWrong}>
+                  <RotateCcw size={16} /> Làm lại {10 - score} câu chưa đúng
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -240,13 +479,15 @@ const DEFAULT_ENTRIES: GuestEntry[] = [
   {
     id: '1',
     author: 'Minh Anh · TP. Hồ Chí Minh',
-    message: 'Không gian 3D rất trang nghiêm và dễ di chuyển, ấn tượng nhất là gian Nhà sàn và Bàn đá Pác Bó.',
+    message:
+      'Không gian 3D rất trang nghiêm và dễ di chuyển, ấn tượng nhất là gian Nhà sàn và Bàn đá Pác Bó.',
     date: 'Hôm nay',
   },
   {
     id: '2',
     author: 'Thầy Hoàng Nam · Trường THCS',
-    message: 'Cách bố trí trục thời gian mở giúp học sinh hình dung liền mạch hành trình 79 mùa xuân của Bác.',
+    message:
+      'Cách bố trí trục thời gian mở giúp học sinh hình dung liền mạch hành trình 79 mùa xuân của Bác.',
     date: 'Hôm nay',
   },
 ];
@@ -288,7 +529,7 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card wide-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>
+        <button className="modal-close" onClick={onClose} aria-label="Đóng">
           <X size={20} />
         </button>
 
@@ -338,7 +579,7 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
 export const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <div className="modal-backdrop" onClick={onClose}>
     <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-      <button className="modal-close" onClick={onClose}>
+      <button className="modal-close" onClick={onClose} aria-label="Đóng">
         <X size={20} />
       </button>
       <div className="passport-banner">
@@ -350,19 +591,22 @@ export const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
       </div>
       <ul className="help-list">
         <li>
-          <strong>Di chuyển:</strong> Dùng phím <code>W A S D</code> hoặc các phím mũi tên <code>↑ ↓ ← →</code> (giữ <code>Shift</code> để đi nhanh).
+          <strong>Di chuyển:</strong> Dùng phím <code>W A S D</code> hoặc các phím mũi tên{' '}
+          <code>↑ ↓ ← →</code> (giữ <code>Shift</code> để đi nhanh).
         </li>
         <li>
-          <strong>Đi bộ bằng chuột:</strong> Nhấn trực tiếp vào mặt sàn để bước tới vị trí mong muốn.
+          <strong>Đi bộ bằng chuột:</strong> Nhấn trực tiếp vào mặt sàn để bước tới vị trí mong
+          muốn.
         </li>
         <li>
-          <strong>Xoay góc nhìn:</strong> Kéo chuột trên màn hình, hoặc bật chế độ <strong>Khóa chuột FPS</strong> ở thanh công cụ trên cùng.
+          <strong>Xoay góc nhìn:</strong> Kéo chuột trên màn hình, hoặc bật chế độ{' '}
+          <strong>Khóa chuột FPS</strong> ở thanh công cụ trên cùng.
         </li>
         <li>
-          <strong>Xem hiện vật:</strong> Nhấn trực tiếp vào tủ kính / bảng tư liệu, hoặc hướng tâm ngắm vào hiện vật và nhấn <code>E</code>.
-        </li>
-        <li>
-          <strong>Hành trình dẫn đường:</strong> Dùng thanh lộ trình bên dưới hoặc Sơ đồ 2D ở góc trái để di chuyển nhanh giữa các phân khu.
+          <strong>Xem hiện vật & Nhận chứng nhận:</strong> Khi bạn xem đủ{' '}
+          <strong>8 hiện vật 3D</strong> và đọc đủ <strong>8 sự kiện trên tường</strong> (tổng
+          16/16), hệ thống sẽ tự động mở <strong>Bộ 10 câu hỏi khảo thí</strong> để cấp{' '}
+          <strong>Giấy Chứng Nhận Hoàn Thành</strong> tải về máy.
         </li>
       </ul>
       <div className="exhibit-footer">

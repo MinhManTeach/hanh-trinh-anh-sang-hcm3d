@@ -52,10 +52,18 @@ export function App() {
   const [hoveredExhibit, setHoveredExhibit] = useState<ExhibitItem | null>(null);
   const [selectedExhibit, setSelectedExhibit] = useState<ExhibitItem | null>(null);
   const [discoveredIds, setDiscoveredIds] = useState<Set<string>>(() => new Set());
+  const [autoOpenedQuiz, setAutoOpenedQuiz] = useState(false);
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay>('none');
 
   const currentZone = ZONES.find((z) => z.id === currentZoneId) ?? ZONES[0];
   const anyModalOpen = selectedExhibit !== null || activeOverlay !== 'none' || !entered;
+
+  const viewedPedestalCount = EXHIBITS.filter(
+    (e) => e.type === 'pedestal' && discoveredIds.has(e.id)
+  ).length;
+  const viewedWallCount = EXHIBITS.filter(
+    (e) => e.type === 'wall' && discoveredIds.has(e.id)
+  ).length;
 
   const teleportToZone = useCallback((zone: ZoneInfo) => {
     setCameraTarget({
@@ -65,6 +73,36 @@ export function App() {
     });
     setCurrentZoneId(zone.id);
   }, []);
+
+  const navigateToExhibit = useCallback((ex: ExhibitItem) => {
+    setActiveOverlay('none');
+    // Calculate a comfortable viewing position ~2.8m in front of the exhibit
+    const dist = ex.type === 'wall' ? 3.2 : 2.6;
+    const vx = ex.position[0] + Math.sin(ex.rotationY) * dist;
+    const vz = ex.position[2] + Math.cos(ex.rotationY) * dist;
+    setCameraTarget({
+      position: [vx, 1.7, vz],
+      lookAt: [ex.position[0], ex.type === 'wall' ? 2.1 : 1.4, ex.position[2]],
+      timestamp: Date.now(),
+    });
+    setCurrentZoneId(ex.zoneId);
+    // Mark as discovered and open its detail modal
+    setSelectedExhibit(ex);
+    setDiscoveredIds((prev) => {
+      if (prev.has(ex.id)) return prev;
+      const next = new Set(prev);
+      next.add(ex.id);
+      return next;
+    });
+  }, []);
+
+  const handleCloseExhibitModal = useCallback(() => {
+    setSelectedExhibit(null);
+    if (discoveredIds.size >= EXHIBITS.length && !autoOpenedQuiz) {
+      setAutoOpenedQuiz(true);
+      setActiveOverlay('quiz');
+    }
+  }, [discoveredIds.size, autoOpenedQuiz]);
 
   const handlePlayerMove = useCallback((x: number, z: number, yaw: number) => {
     setPlayerPose({ x, z, yaw });
@@ -112,13 +150,13 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (selectedExhibit) setSelectedExhibit(null);
+        if (selectedExhibit) handleCloseExhibitModal();
         else if (activeOverlay !== 'none') setActiveOverlay('none');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedExhibit, activeOverlay]);
+  }, [selectedExhibit, activeOverlay, handleCloseExhibitModal]);
 
   return (
     <div className="app-root">
@@ -200,8 +238,12 @@ export function App() {
                   />
                 </div>
                 <span>
-                  {discoveredIds.size}/{EXHIBITS.length} hiện vật
+                  {discoveredIds.size}/{EXHIBITS.length}
                 </span>
+              </div>
+              <div className="progress-subrow">
+                Hiện vật 3D: <strong>{viewedPedestalCount}/8</strong> · Sự kiện tường:{' '}
+                <strong>{viewedWallCount}/8</strong>
               </div>
             </div>
           </div>
@@ -238,12 +280,12 @@ export function App() {
             </button>
 
             <button
-              className="tool-btn"
+              className={`tool-btn ${discoveredIds.size >= EXHIBITS.length ? 'active' : ''}`}
               onClick={() => setActiveOverlay('quiz')}
-              title="Hộ chiếu Di sản & Đố vui"
+              title="Khảo thí 10 câu hỏi & Nhận Giấy Chứng Nhận"
             >
               <Award size={17} />
-              <span>Đố vui</span>
+              <span>Chứng nhận ({discoveredIds.size}/16)</span>
             </button>
 
             <button
@@ -364,11 +406,20 @@ export function App() {
 
       {/* Modals & Drawers */}
       {selectedExhibit && (
-        <ExhibitModal exhibit={selectedExhibit} onClose={() => setSelectedExhibit(null)} />
+        <ExhibitModal
+          exhibit={selectedExhibit}
+          discoveredCount={discoveredIds.size}
+          totalCount={EXHIBITS.length}
+          onClose={handleCloseExhibitModal}
+        />
       )}
       {activeOverlay === 'sites' && <SitesDrawer onClose={() => setActiveOverlay('none')} />}
       {activeOverlay === 'quiz' && (
-        <QuizModal discoveredIds={discoveredIds} onClose={() => setActiveOverlay('none')} />
+        <QuizModal
+          discoveredIds={discoveredIds}
+          onNavigateToExhibit={navigateToExhibit}
+          onClose={() => setActiveOverlay('none')}
+        />
       )}
       {activeOverlay === 'guestbook' && (
         <GuestbookModal onClose={() => setActiveOverlay('none')} />

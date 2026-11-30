@@ -533,4 +533,32 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 2,
     explanation: 'Đôi dép được cắt từ chiếc lốp xe ô tô quân sự của thực dân Pháp thu được ở chiến khu Việt Bắc năm 1947.',
   },
+  {
+    id: 7,
+    question: 'Chủ tịch Hồ Chí Minh sinh ngày 19/5/1890 tại quê ngoại Hoàng Trù và lớn lên tại quê nội Làng Sen thuộc tỉnh nào?',
+    options: ['Hà Tĩnh', 'Nghệ An', 'Thanh Hóa', 'Quảng Bình'],
+    correctIndex: 1,
+    explanation: 'Làng Hoàng Trù và Làng Sen thuộc xã Kim Liên, huyện Nam Đàn, tỉnh Nghệ An.',
+  },
+  {
+    id: 8,
+    question: 'Tờ báo cách mạng bằng tiếng Pháp do Nguyễn Ái Quốc đồng sáng lập tại Paris năm 1922 có tên là gì?',
+    options: ['Le Paria (Người Cùng Khổ)', 'Việt Nam Độc Lập', 'Thanh Niên', 'Cứu Quốc'],
+    correctIndex: 0,
+    explanation: 'Báo Le Paria (Người Cùng Khổ) ra số đầu tiên ngày 1/4/1922 tại Paris, là tiếng nói đoàn kết các dân tộc thuộc địa.',
+  },
+  {
+    id: 9,
+    question: 'Mùa xuân năm 1930, Nguyễn Ái Quốc đã chủ trì Hội nghị hợp nhất các tổ chức cộng sản để thành lập Đảng Cộng sản Việt Nam tại đâu?',
+    options: ['Quảng Châu', 'Cửu Long (Hương Cảng)', 'Pác Bó (Cao Bằng)', 'Tân Trào (Tuyên Quang)'],
+    correctIndex: 1,
+    explanation: 'Hội nghị hợp nhất thành lập Đảng Cộng sản Việt Nam diễn ra tại bán đảo Cửu Long, Hương Cảng (Hồng Kông) đầu năm 1930.',
+  },
+  {
+    id: 10,
+    question: 'Bản Di chúc thiêng liêng được Chủ tịch Hồ Chí Minh khởi thảo và hoàn thiện trong khoảng thời gian nào?',
+    options: ['1945 – 1954', '1954 – 1960', '1960 – 1964', '1965 – 1969'],
+    correctIndex: 3,
+    explanation: 'Bác Hồ bắt đầu viết những dòng đầu tiên của Di chúc vào tháng 5/1965 và sửa chữa, bổ sung hàng năm cho đến tháng 5/1969.',
+  },
 ];
