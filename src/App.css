@@ -5,6 +5,267 @@
   overflow: hidden;
 }
 
+/* Entrance Gate & Walk-In */
+.entrance-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #120b08;
+}
+
+.entrance-overlay.is-walking {
+  pointer-events: auto;
+  animation: entranceOverlayFade 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.entrance-photo-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.entrance-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+  transform-origin: 49% 46%;
+  will-change: transform;
+  user-select: none;
+}
+
+.entrance-overlay.is-walking .entrance-photo-img {
+  animation: walkIntoEntrance 2.35s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+.entrance-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(18, 11, 8, 0.28) 0%,
+    rgba(18, 11, 8, 0.06) 38%,
+    rgba(18, 11, 8, 0.55) 76%,
+    rgba(14, 8, 5, 0.92) 100%
+  );
+  pointer-events: none;
+}
+
+.entrance-doorway-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 49% 46%,
+    rgba(255, 244, 214, 0.92) 0%,
+    rgba(255, 232, 178, 0.38) 28%,
+    rgba(255, 232, 178, 0) 65%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.entrance-overlay.is-walking .entrance-doorway-glow {
+  animation: doorwayLightBurst 2.4s ease-in forwards;
+}
+
+.entrance-door-hotspot {
+  position: absolute;
+  left: 49%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(260px, 46vw);
+  height: min(210px, 34vh);
+  background: transparent;
+  border: 2px dashed rgba(246, 215, 138, 0.55);
+  border-radius: 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 14px;
+  transition: border-color 0.25s, background-color 0.25s, transform 0.25s;
+}
+
+.entrance-door-hotspot:hover {
+  border-color: #f6d78a;
+  background: rgba(200, 155, 60, 0.14);
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+.hotspot-pulse {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f6d78a;
+  box-shadow: 0 0 0 0 rgba(246, 215, 138, 0.75);
+  animation: hotspotPulse 1.8s infinite;
+  margin-bottom: 8px;
+}
+
+.hotspot-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff8e7;
+  background: rgba(20, 12, 8, 0.75);
+  border: 1px solid rgba(200, 155, 60, 0.55);
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+.entrance-panel {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  width: calc(100% - 32px);
+  margin-bottom: 24px;
+  padding: 20px 28px;
+  border-radius: 18px;
+  text-align: center;
+  background: rgba(24, 15, 10, 0.78);
+  border: 1px solid rgba(200, 155, 60, 0.55);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+}
+
+.entrance-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f6d78a;
+  margin-bottom: 6px;
+}
+
+.entrance-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(26px, 4.2vw, 40px);
+  font-weight: 700;
+  color: #fbf7ef;
+  margin-bottom: 6px;
+}
+
+.entrance-subtitle {
+  font-size: 14px;
+  color: rgba(251, 247, 239, 0.85);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.entrance-panel .welcome-actions {
+  margin-bottom: 0;
+}
+
+.entrance-walking-hud {
+  position: relative;
+  z-index: 3;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.walking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(20, 12, 8, 0.82);
+  border: 1px solid rgba(200, 155, 60, 0.6);
+  color: #fbf7ef;
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.walking-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f6d78a;
+  animation: hotspotPulse 1.2s infinite;
+}
+
+.walking-skip-btn {
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 247, 239, 0.35);
+  background: rgba(20, 12, 8, 0.65);
+  color: #fbf7ef;
+  font-size: 13px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.walking-skip-btn:hover {
+  background: rgba(200, 155, 60, 0.28);
+  border-color: #f6d78a;
+}
+
+@keyframes walkIntoEntrance {
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  18% {
+    transform: scale(1.22) translate(0, -1.1%);
+  }
+  36% {
+    transform: scale(1.48) translate(0.2%, 0.5%);
+  }
+  54% {
+    transform: scale(1.78) translate(-0.2%, -1.3%);
+  }
+  72% {
+    transform: scale(2.08) translate(0.15%, 0.4%);
+  }
+  100% {
+    transform: scale(2.45) translate(0, -0.8%);
+  }
+}
+
+@keyframes doorwayLightBurst {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes entranceOverlayFade {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes hotspotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(246, 215, 138, 0.75);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(246, 215, 138, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(246, 215, 138, 0);
+  }
+}
+
 /* Welcome Gate */
 .welcome-overlay {
   position: fixed;
