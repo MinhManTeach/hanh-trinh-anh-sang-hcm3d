@@ -11,7 +11,10 @@ import {
   MessageSquarePlus,
   Quote,
   RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -21,6 +24,10 @@ import {
   type ExhibitItem,
 } from '../data/museumData';
 import { renderCertificateDataUrl } from '../utils/certificateGenerator';
+import {
+  PRESET_REFLECTIONS,
+  validateGuestbookInput,
+} from '../utils/contentModeration';
 
 /* 1. Exhibit Detail Modal */
 interface ExhibitModalProps {
@@ -471,46 +478,62 @@ export const QuizModal: React.FC<QuizModalProps> = ({
 interface GuestEntry {
   id: string;
   author: string;
+  unit?: string;
   message: string;
   date: string;
+  isSample?: boolean;
 }
 
 const DEFAULT_ENTRIES: GuestEntry[] = [
   {
-    id: '1',
-    author: 'Minh Anh · TP. Hồ Chí Minh',
+    id: 'sample-1',
+    author: 'Phạm Minh Mẫn',
+    unit: 'TH Nguyễn Hiền',
     message:
-      'Không gian 3D rất trang nghiêm và dễ di chuyển, ấn tượng nhất là gian Nhà sàn và Bàn đá Pác Bó.',
-    date: 'Hôm nay',
-  },
-  {
-    id: '2',
-    author: 'Thầy Hoàng Nam · Trường THCS',
-    message:
-      'Cách bố trí trục thời gian mở giúp học sinh hình dung liền mạch hành trình 79 mùa xuân của Bác.',
-    date: 'Hôm nay',
+      'Hành trình tham quan Không gian Văn hóa Hồ Chí Minh 3D thật trang nghiêm và ý nghĩa, giúp mỗi chúng ta thêm trân trọng lịch sử, giữ gìn tinh thần đại đoàn kết dân tộc và học tập theo tư tưởng, đạo đức, phong cách của Bác.',
+    date: '30/11/2026',
+    isSample: true,
   },
 ];
+
+const GUESTBOOK_STORAGE_KEY = 'hcm3d_guestbook_v2';
 
 export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [entries, setEntries] = useState<GuestEntry[]>(() => {
     try {
-      const saved = localStorage.getItem('hcm3d_guestbook');
+      // Remove legacy guestbook entries from older version
+      localStorage.removeItem('hcm3d_guestbook');
+      const saved = localStorage.getItem(GUESTBOOK_STORAGE_KEY);
       return saved ? JSON.parse(saved) : DEFAULT_ENTRIES;
     } catch {
       return DEFAULT_ENTRIES;
     }
   });
   const [author, setAuthor] = useState('');
+  const [unit, setUnit] = useState('');
   const [message, setMessage] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const check = validateGuestbookInput(`${author} ${unit}`, message);
+    if (!check.allowed) {
+      setErrorMsg(
+        check.reason ||
+          'Nội dung không phù hợp với quy tắc văn hóa của bảo tàng. Vui lòng kiểm tra lại.'
+      );
+      return;
+    }
+
     const next: GuestEntry[] = [
       {
         id: String(Date.now()),
         author: author.trim() || 'Khách tham quan',
+        unit: unit.trim() || undefined,
         message: message.trim(),
         date: new Date().toLocaleDateString('vi-VN'),
       },
@@ -518,12 +541,24 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     ];
     setEntries(next);
     try {
-      localStorage.setItem('hcm3d_guestbook', JSON.stringify(next));
+      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
     setAuthor('');
+    setUnit('');
     setMessage('');
+    setSuccessMsg('Đã ghi nhận lưu bút của bạn vào Sổ Vàng Di Sản.');
+  };
+
+  const handleDeleteEntry = (id: string) => {
+    const next = entries.filter((item) => item.id !== id);
+    setEntries(next);
+    try {
+      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   };
 
   return (
@@ -534,39 +569,136 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
         </button>
 
         <div className="passport-banner">
-          <MessageSquarePlus size={26} />
+          <MessageSquarePlus size={28} />
           <div>
-            <h3>Sổ Lưu Bút & Cảm Nghĩ</h3>
-            <p>Ghi lại cảm xúc của bạn sau hành trình tham quan Không gian Văn hóa Hồ Chí Minh</p>
+            <h3>Sổ Vàng Lưu Niệm · Không Gian Văn Hóa Hồ Chí Minh</h3>
+            <p>Nơi lưu giữ những tâm nguyện học tập, làm theo Bác và tinh thần đại đoàn kết dân tộc</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="guest-form">
-          <input
-            type="text"
-            placeholder="Tên hoặc đơn vị của bạn..."
-            value={author}
-            onChange={(e) => setAuthor(e.target.value)}
-          />
-          <textarea
-            rows={3}
-            placeholder="Chia sẻ cảm nghĩ hoặc bài học tâm đắc nhất..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-          <button type="submit" className="btn-primary">
-            Gửi lưu bút
-          </button>
+        <div className="moderation-policy-bar">
+          <ShieldCheck size={18} className="policy-icon" />
+          <span>
+            <strong>Quy tắc văn hóa lưu bút:</strong> Hệ thống tự động chặn các từ ngữ thô tục,
+            chửi thề, nội dung xuyên tạc lịch sử, kích động chính trị hoặc chia rẽ khối đại đoàn
+            kết dân tộc Việt Nam.
+          </span>
+        </div>
+
+        <form onSubmit={handleSubmit} className="guest-form-v2">
+          <div className="guest-form-row">
+            <div className="cert-field">
+              <label>Họ và tên người viết</label>
+              <input
+                type="text"
+                placeholder="Ví dụ: Phạm Minh Mẫn"
+                value={author}
+                onChange={(e) => {
+                  setAuthor(e.target.value);
+                  setErrorMsg(null);
+                }}
+              />
+            </div>
+            <div className="cert-field">
+              <label>Đơn vị / Trường lớp</label>
+              <input
+                type="text"
+                placeholder="Ví dụ: TH Nguyễn Hiền"
+                value={unit}
+                onChange={(e) => {
+                  setUnit(e.target.value);
+                  setErrorMsg(null);
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="preset-prompts-box">
+            <span className="preset-label">Gợi ý cảm nghĩ mẫu (nhấn để chọn nhanh):</span>
+            <div className="preset-chips">
+              {PRESET_REFLECTIONS.map((preset, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className="preset-chip"
+                  onClick={() => {
+                    setMessage(preset);
+                    setErrorMsg(null);
+                  }}
+                >
+                  Mẫu {idx + 1}: “{preset.slice(0, 58)}...”
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="cert-field">
+            <label>Nội dung cảm nghĩ & bài học tâm đắc (*)</label>
+            <textarea
+              rows={3}
+              placeholder="Viết cảm nghĩ trang trọng, lịch sự sau hành trình tham quan..."
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setErrorMsg(null);
+              }}
+            />
+          </div>
+
+          {errorMsg && (
+            <div className="moderation-alert-error" role="alert">
+              <ShieldAlert size={18} />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="moderation-alert-success">
+              <CheckCircle2 size={17} />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          <div className="guest-submit-row">
+            <span className="char-count">{message.length}/500 ký tự</span>
+            <button type="submit" className="btn-primary">
+              Ghi vào Sổ Vàng Lưu Niệm
+            </button>
+          </div>
         </form>
 
-        <div className="guest-list">
+        <div className="guest-section-title">
+          <span>TRANG LƯU BÚT TIÊU BIỂU ({entries.length})</span>
+        </div>
+
+        <div className="guest-grid-v2">
           {entries.map((item) => (
-            <div key={item.id} className="guest-item">
-              <div className="guest-meta">
-                <strong>{item.author}</strong>
-                <span>{item.date}</span>
+            <div key={item.id} className="guest-card-v2">
+              <div className="guest-card-top">
+                <div className="guest-author-group">
+                  <span className="guest-seal">✦</span>
+                  <div>
+                    <strong className="guest-author-name">{item.author}</strong>
+                    {item.unit && <span className="guest-author-unit"> · {item.unit}</span>}
+                  </div>
+                </div>
+                <div className="guest-date-group">
+                  <span className="guest-date-badge">
+                    {item.isSample ? 'Lưu bút mẫu' : item.date}
+                  </span>
+                  {!item.isSample && (
+                    <button
+                      type="button"
+                      className="guest-delete-btn"
+                      onClick={() => handleDeleteEntry(item.id)}
+                      title="Xóa lưu bút này"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
               </div>
-              <p>{item.message}</p>
+              <p className="guest-card-message">“{item.message}”</p>
             </div>
           ))}
         </div>

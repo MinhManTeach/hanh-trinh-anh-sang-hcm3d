@@ -1202,50 +1202,235 @@
   border-radius: 8px;
 }
 
-/* Guestbook */
-.guest-form {
+/* Guestbook V2 - Sổ Vàng Lưu Niệm */
+.moderation-policy-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #f5eedc;
+  border: 1px solid #c89b3c;
+  color: #3b2a1e;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.policy-icon {
+  color: #2b5b4e;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guest-form-v2 {
+  background: #fff;
+  border: 1.5px solid #c89b3c;
+  border-radius: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
-.guest-form input,
-.guest-form textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1.5px solid #d5c7b2;
-  font-family: inherit;
-  font-size: 14px;
-  background: #fff;
+.guest-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
 
-.guest-list {
+.preset-prompts-box {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
-.guest-item {
+.preset-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7a4b2a;
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-chip {
+  background: #fbf6eb;
+  border: 1px solid #d9b872;
+  color: #4a3322;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.preset-chip:hover {
+  background: #f1e0be;
+  border-color: #8c1d18;
+  color: #8c1d18;
+}
+
+.guest-form-v2 textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #d5c7b2;
+  font-family: inherit;
+  font-size: 13.5px;
+  background: #fdfaf3;
+  resize: vertical;
+}
+
+.guest-form-v2 textarea:focus {
+  outline: none;
+  border-color: #8c1d18;
   background: #fff;
-  border: 1px solid rgba(200, 155, 60, 0.3);
-  border-radius: 12px;
-  padding: 12px 14px;
 }
 
-.guest-meta {
+.moderation-alert-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fce8e6;
+  border: 1.5px solid #b3261e;
+  color: #7a1410;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.moderation-alert-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e6f4ec;
+  border: 1.5px solid #2b5b4e;
+  color: #183a30;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.guest-submit-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
-  color: #8c1d18;
-  margin-bottom: 4px;
+  align-items: center;
 }
 
-.guest-item p {
-  font-size: 13.5px;
-  color: #362921;
-  line-height: 1.5;
+.char-count {
+  font-size: 12px;
+  color: #7a6858;
+}
+
+.guest-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #8c1d18;
+  margin-bottom: 10px;
+}
+
+.guest-grid-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guest-card-v2 {
+  position: relative;
+  background: linear-gradient(135deg, #fffdf8 0%, #f7eedc 100%);
+  border: 1.5px solid #d9b872;
+  border-left: 5px solid #8c1d18;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 4px 14px rgba(36, 24, 18, 0.06);
+}
+
+.guest-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.guest-author-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-seal {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #8c1d18;
+  color: #ffd97d;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guest-author-name {
+  font-size: 14px;
+  color: #241812;
+}
+
+.guest-author-unit {
+  font-size: 13px;
+  color: #7a4b2a;
+  font-weight: 600;
+}
+
+.guest-date-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-date-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7a541d;
+  background: rgba(200, 155, 60, 0.2);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.guest-delete-btn {
+  border: none;
+  background: transparent;
+  color: #8c1d18;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.guest-delete-btn:hover {
+  background: rgba(140, 29, 24, 0.12);
+}
+
+.guest-card-message {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: #2f2219;
+  line-height: 1.6;
 }
 
 /* Help List */
@@ -1285,7 +1470,8 @@
   }
   .quiz-options,
   .unviewed-grid,
-  .cert-form-grid {
+  .cert-form-grid,
+  .guest-form-row {
     grid-template-columns: 1fr;
   }
 }
