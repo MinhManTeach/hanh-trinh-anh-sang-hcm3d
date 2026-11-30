@@ -18,6 +18,7 @@ interface MuseumCanvasProps {
   onPlayerMove: (x: number, z: number, yaw: number) => void;
   cameraTarget: CameraTarget | null;
   modalOpen: boolean;
+  virtualMoveRef?: React.MutableRefObject<{ forward: number; right: number }>;
 }
 
 export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
@@ -28,6 +29,7 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
   onPlayerMove,
   cameraTarget,
   modalOpen,
+  virtualMoveRef,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const modalOpenRef = useRef(modalOpen);
@@ -91,8 +93,9 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     if (!container) return;
 
     const scene = new THREE.Scene();
+    const isPortrait = container.clientWidth < container.clientHeight;
     const camera = new THREE.PerspectiveCamera(
-      65,
+      isPortrait ? 76 : 65,
       container.clientWidth / container.clientHeight,
       0.1,
       120
@@ -185,7 +188,40 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
       callbacksRef.current.onPointerLockChange(locked);
     };
 
+    let lastTouchTime = 0;
+
+    const handleTapAtClientXY = (clientX: number, clientY: number) => {
+      const rect = container.getBoundingClientRect();
+      const clickNDC = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(clickNDC, camera);
+
+      const hitExhibits = raycaster.intersectObjects(museum.interactables, true);
+      if (hitExhibits.length > 0 && hitExhibits[0].distance < 18) {
+        const ex = findExhibitFromObject(hitExhibits[0].object);
+        if (ex) {
+          callbacksRef.current.onSelectExhibit(ex);
+          return;
+        }
+      }
+
+      // Tap / Click-to-walk on floor
+      const hitFloor = raycaster.intersectObjects(museum.walkables, false);
+      if (hitFloor.length > 0 && hitFloor[0].distance < 26) {
+        const pt = hitFloor[0].point;
+        if (canMoveTo(pt.x, pt.z, museum.colliders)) {
+          glideRef.current.active = false;
+          walkTarget = new THREE.Vector3(pt.x, 1.7, pt.z);
+          walkRing.position.set(pt.x, 0.08, pt.z);
+          walkRing.visible = true;
+        }
+      }
+    };
+
     const onMouseDown = (e: MouseEvent) => {
+      if (performance.now() - lastTouchTime < 500) return;
       if (modalOpenRef.current) return;
       if (document.pointerLockElement === container) {
         if (currentHovered) {
@@ -201,6 +237,7 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     };
 
     const onMouseMove = (e: MouseEvent) => {
+      if (performance.now() - lastTouchTime < 500) return;
       if (modalOpenRef.current) return;
       const rect = container.getBoundingClientRect();
       pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -230,63 +267,56 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     };
 
     const onMouseUp = (e: MouseEvent) => {
+      if (performance.now() - lastTouchTime < 500) return;
       if (modalOpenRef.current) return;
       if (!isDragging) return;
       isDragging = false;
 
       // Short click (not a drag)
       if (dragDistance < 6) {
-        const rect = container.getBoundingClientRect();
-        const clickNDC = new THREE.Vector2(
-          ((e.clientX - rect.left) / rect.width) * 2 - 1,
-          -((e.clientY - rect.top) / rect.height) * 2 + 1
-        );
-        raycaster.setFromCamera(clickNDC, camera);
-
-        const hitExhibits = raycaster.intersectObjects(museum.interactables, true);
-        if (hitExhibits.length > 0 && hitExhibits[0].distance < 18) {
-          const ex = findExhibitFromObject(hitExhibits[0].object);
-          if (ex) {
-            callbacksRef.current.onSelectExhibit(ex);
-            return;
-          }
-        }
-
-        // Click-to-walk on floor
-        const hitFloor = raycaster.intersectObjects(museum.walkables, false);
-        if (hitFloor.length > 0 && hitFloor[0].distance < 26) {
-          const pt = hitFloor[0].point;
-          if (canMoveTo(pt.x, pt.z, museum.colliders)) {
-            glideRef.current.active = false;
-            walkTarget = new THREE.Vector3(pt.x, 1.7, pt.z);
-            walkRing.position.set(pt.x, 0.08, pt.z);
-            walkRing.visible = true;
-          }
-        }
+        handleTapAtClientXY(e.clientX, e.clientY);
       }
     };
 
-    // Touch support
+    // Touch support (drag to look around, tap to open exhibit or walk to floor point)
     let touchLastX = 0;
     let touchLastY = 0;
+    let touchDragDistance = 0;
     const onTouchStart = (e: TouchEvent) => {
+      lastTouchTime = performance.now();
       if (modalOpenRef.current || e.touches.length !== 1) return;
       touchLastX = e.touches[0].clientX;
       touchLastY = e.touches[0].clientY;
+      touchDragDistance = 0;
     };
     const onTouchMove = (e: TouchEvent) => {
+      lastTouchTime = performance.now();
       if (modalOpenRef.current || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - touchLastX;
       const dy = e.touches[0].clientY - touchLastY;
+      touchDragDistance += Math.hypot(dx, dy);
+      if (touchDragDistance > 4) {
+        glideRef.current.active = false;
+      }
       yaw += dx * 0.005;
       pitch += dy * 0.004;
       pitch = THREE.MathUtils.clamp(pitch, -Math.PI / 2.6, Math.PI / 2.6);
       touchLastX = e.touches[0].clientX;
       touchLastY = e.touches[0].clientY;
     };
+    const onTouchEnd = (e: TouchEvent) => {
+      lastTouchTime = performance.now();
+      if (modalOpenRef.current) return;
+      if (touchDragDistance < 14 && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        handleTapAtClientXY(t.clientX, t.clientY);
+      }
+    };
 
     const onResize = () => {
       if (!container) return;
+      const portrait = container.clientWidth < container.clientHeight;
+      camera.fov = portrait ? 76 : 65;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
@@ -301,6 +331,7 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     window.addEventListener('mouseup', onMouseUp);
     container.addEventListener('touchstart', onTouchStart, { passive: true });
     container.addEventListener('touchmove', onTouchMove, { passive: true });
+    container.addEventListener('touchend', onTouchEnd, { passive: true });
 
     let animId = 0;
     let lastTime = performance.now();
@@ -341,16 +372,17 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
           glideRef.current.active = false;
         }
       } else if (!modalOpenRef.current) {
-        // Keyboard WASD / Arrows movement
+        // Keyboard WASD / Arrows + Mobile virtual D-pad movement
         const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8.2 : 5.0;
-        let moveForward = 0;
-        let moveRight = 0;
+        let moveForward = virtualMoveRef?.current.forward ?? 0;
+        let moveRight = virtualMoveRef?.current.right ?? 0;
         if (keys.has('KeyW') || keys.has('ArrowUp')) moveForward += 1;
         if (keys.has('KeyS') || keys.has('ArrowDown')) moveForward -= 1;
         if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
         if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
 
         if (moveForward !== 0 || moveRight !== 0) {
+          glideRef.current.active = false;
           walkTarget = null;
           walkRing.visible = false;
           const forwardVec = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -432,18 +464,24 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
       window.removeEventListener('mouseup', onMouseUp);
       container.removeEventListener('touchstart', onTouchStart);
       container.removeEventListener('touchmove', onTouchMove);
+      container.removeEventListener('touchend', onTouchEnd);
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [virtualMoveRef]);
 
   return (
     <div
       ref={containerRef}
       className="museum-canvas-container"
-      style={{ width: '100%', height: '100%', cursor: pointerLockEnabled ? 'none' : 'grab' }}
+      style={{
+        width: '100%',
+        height: '100%',
+        touchAction: 'none',
+        cursor: pointerLockEnabled ? 'none' : 'grab',
+      }}
     />
   );
 };

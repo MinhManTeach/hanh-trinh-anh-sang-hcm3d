@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Award,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Compass,
   Crosshair,
   HelpCircle,
@@ -43,9 +45,12 @@ export function App() {
   const [introStage, setIntroStage] = useState<IntroStage>('gate');
   const entered = introStage === 'entered';
   const walkTimersRef = useRef<number[]>([]);
+  const virtualMoveRef = useRef({ forward: 0, right: 0 });
   const [pointerLock, setPointerLock] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const [guidedIndex, setGuidedIndex] = useState<number | null>(null);
 
   const [playerPose, setPlayerPose] = useState({ x: 0, z: 24, yaw: 0 });
@@ -221,6 +226,7 @@ export function App() {
         onPlayerMove={handlePlayerMove}
         cameraTarget={cameraTarget}
         modalOpen={anyModalOpen}
+        virtualMoveRef={virtualMoveRef}
       />
 
       {/* Entrance Gate & Walk-In Overlay */}
@@ -229,6 +235,12 @@ export function App() {
           className={`entrance-overlay ${introStage === 'walking' ? 'is-walking' : ''}`}
         >
           <div className="entrance-photo-stage">
+            <img
+              src="/images/entrance-gate.jpg"
+              alt=""
+              aria-hidden="true"
+              className="entrance-photo-backdrop"
+            />
             <img
               src="/images/entrance-gate.jpg"
               alt="Ban Chỉ Huy Quân Sự Xã Đảo Thạnh An - Cổng vào triển lãm"
@@ -327,7 +339,7 @@ export function App() {
           {/* Top-Right Action Toolbar */}
           <div className="hud-top-right">
             <button
-              className={`tool-btn ${pointerLock ? 'active' : ''}`}
+              className={`tool-btn fps-lock-btn ${pointerLock ? 'active' : ''}`}
               onClick={() => setPointerLock((p) => !p)}
               title="Bật/Tắt khóa chuột FPS"
             >
@@ -411,7 +423,11 @@ export function App() {
             <div className={`crosshair ${hoveredExhibit ? 'targeting' : ''}`}>
               <div className="crosshair-dot" />
               {hoveredExhibit && (
-                <div className="hover-prompt">
+                <button
+                  type="button"
+                  className="hover-prompt"
+                  onClick={() => handleSelectExhibit(hoveredExhibit)}
+                >
                   <img
                     src={hoveredExhibit.imageUrl}
                     alt={hoveredExhibit.title}
@@ -420,10 +436,96 @@ export function App() {
                   <div className="hover-prompt-text">
                     <span className="hover-year">{hoveredExhibit.year}</span>
                     <strong>{hoveredExhibit.title}</strong>
-                    <small>Nhấn chuột hoặc phím E để xem ảnh & tư liệu</small>
+                    <small>Chạm hoặc nhấn chuột / phím E để xem tư liệu</small>
                   </div>
-                </div>
+                </button>
               )}
+            </div>
+          )}
+
+          {/* Mobile Virtual D-Pad for Walking */}
+          {!anyModalOpen && (
+            <div className="mobile-dpad" aria-label="Bộ điều khiển di chuyển">
+              <button
+                type="button"
+                className="dpad-btn dpad-up"
+                aria-label="Đi tới"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.forward = 1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+              >
+                <ChevronUp size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-left"
+                aria-label="Sang trái"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.right = -1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-right"
+                aria-label="Sang phải"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.right = 1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+              >
+                <ChevronRight size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-down"
+                aria-label="Đi lùi"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.forward = -1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+              >
+                <ChevronDown size={20} />
+              </button>
             </div>
           )}
 
