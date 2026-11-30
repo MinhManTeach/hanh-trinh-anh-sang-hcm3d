@@ -163,18 +163,18 @@ export function renderCertificateDataUrl(data: CertificateData): string {
   ctx.fillText(`${dd}.${mm}.${yyyy}`, valueX, 755);
 
   // 5. Horizontal Decorative Watermark Ribbon across lower section
-  const bandY = 858;
+  const bandY = 818;
   const bandGrad = ctx.createLinearGradient(60, bandY, W - 60, bandY);
   bandGrad.addColorStop(0, 'rgba(228, 190, 104, 0.05)');
-  bandGrad.addColorStop(0.2, 'rgba(214, 158, 72, 0.16)');
-  bandGrad.addColorStop(0.8, 'rgba(214, 158, 72, 0.16)');
+  bandGrad.addColorStop(0.2, 'rgba(214, 158, 72, 0.15)');
+  bandGrad.addColorStop(0.8, 'rgba(214, 158, 72, 0.15)');
   bandGrad.addColorStop(1, 'rgba(228, 190, 104, 0.05)');
   ctx.fillStyle = bandGrad;
-  ctx.fillRect(54, bandY, W - 108, 44);
+  ctx.fillRect(54, bandY, W - 108, 40);
 
   ctx.save();
-  ctx.fillStyle = 'rgba(156, 42, 34, 0.55)';
-  ctx.font = 'bold 16px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillStyle = 'rgba(156, 42, 34, 0.5)';
+  ctx.font = 'bold 15px "Be Vietnam Pro", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   const bandItems = [
     '✦ HÀNH TRÌNH ÁNH SÁNG 3D',
@@ -183,7 +183,7 @@ export function renderCertificateDataUrl(data: CertificateData): string {
     'KHÔNG GIAN VĂN HÓA HỒ CHÍ MINH',
   ];
   bandItems.forEach((txt, i) => {
-    ctx.fillText(txt, 240 + i * 370, bandY + 28);
+    ctx.fillText(txt, 240 + i * 370, bandY + 25);
   });
   ctx.restore();
 
@@ -196,20 +196,20 @@ export function renderCertificateDataUrl(data: CertificateData): string {
   ctx.textAlign = 'center';
 
   ctx.fillStyle = '#3B352E';
-  ctx.font = 'italic 21px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText(`TP.HCM, Ngày ${dd} Tháng ${mm} Năm ${yyyy}`, rightCenterX, 765);
+  ctx.font = 'italic 20px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText(`TP.HCM, Ngày ${dd} Tháng ${mm} Năm ${yyyy}`, rightCenterX, 736);
 
   ctx.fillStyle = '#241812';
-  ctx.font = 'bold 26px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText('BẢO TÀNG KHÔNG GIAN VĂN HÓA 3D', rightCenterX, 808);
+  ctx.font = 'bold 25px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('BẢO TÀNG KHÔNG GIAN VĂN HÓA 3D', rightCenterX, 774);
 
   ctx.fillStyle = '#9E978E';
-  ctx.font = '500 15px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText('HO CHI MINH CULTURAL SPACE 3D MUSEUM', rightCenterX, 830);
+  ctx.font = '500 14px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('HO CHI MINH CULTURAL SPACE 3D MUSEUM', rightCenterX, 796);
 
   ctx.fillStyle = '#241812';
   ctx.font = 'bold 21px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText('BAN QUẢN TRỊ DI SẢN SỐ', rightCenterX, 868);
+  ctx.fillText('BAN QUẢN TRỊ DI SẢN SỐ', rightCenterX, 888);
 
   // Red Circular Museum Stamp Seal
   ctx.save();
