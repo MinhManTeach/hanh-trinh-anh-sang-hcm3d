@@ -103,11 +103,11 @@ export async function drawCertificateCanvas(
 
   ctx.fillStyle = '#1B365D';
   ctx.font = '700 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText('HOÀN THÀNH HÀNH TRÌNH THAM QUAN', W / 2, 366);
+  ctx.fillText('HOÀN THÀNH HÀNH TRÌNH ÁNH SÁNG', W / 2, 366);
 
   ctx.fillStyle = '#5C493B';
   ctx.font = 'italic 24px "Playfair Display", Georgia, serif';
-  ctx.fillText('Bảo tàng 3D · Hành Trình Ánh Sáng', W / 2, 404);
+  ctx.fillText('Bảo tàng 3D - Không gian văn hóa Hồ Chí Minh', W / 2, 404);
 
   // Thin gold horizontal divider with small center lotus
   ctx.strokeStyle = 'rgba(200, 155, 60, 0.75)';
@@ -184,9 +184,9 @@ export async function drawCertificateCanvas(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#8C1D18';
-  ctx.font = 'italic 21px "Playfair Display", Georgia, serif';
+  ctx.font = 'italic 20px "Playfair Display", Georgia, serif';
   ctx.fillText(
-    'Đẩy mạnh học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh',
+    'Đẩy mạnh học tập, thực hành tư tưởng, đạo đức, phương pháp, phong cách Hồ Chí Minh trong giai đoạn phát triển mới',
     W / 2,
     1036
   );
