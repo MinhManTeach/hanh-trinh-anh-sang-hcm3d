@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Award,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Compass,
   Crosshair,
   HelpCircle,
@@ -30,6 +32,7 @@ import { EXHIBITS, ZONES, type ExhibitItem, type ZoneInfo } from './data/museumD
 import './App.css';
 
 type ActiveOverlay = 'none' | 'sites' | 'quiz' | 'guestbook' | 'help' | 'handbook' | 'books';
+type IntroStage = 'gate' | 'walking' | 'entered';
 
 function detectZoneId(x: number, z: number): string {
   if (z > 12) return 'courtyard';
@@ -41,10 +44,15 @@ function detectZoneId(x: number, z: number): string {
 }
 
 export function App() {
-  const [entered, setEntered] = useState(false);
+  const [introStage, setIntroStage] = useState<IntroStage>('gate');
+  const entered = introStage === 'entered';
+  const walkTimersRef = useRef<number[]>([]);
+  const virtualMoveRef = useRef({ forward: 0, right: 0 });
   const [pointerLock, setPointerLock] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const [guidedIndex, setGuidedIndex] = useState<number | null>(null);
 
   const [playerPose, setPlayerPose] = useState({ x: 0, z: 24, yaw: 0 });
@@ -140,8 +148,57 @@ export function App() {
     }
   };
 
+  const clearWalkTimers = useCallback(() => {
+    walkTimersRef.current.forEach((id) => window.clearTimeout(id));
+    walkTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearWalkTimers, [clearWalkTimers]);
+
+  const finishEntranceWalk = useCallback(
+    (guided: boolean) => {
+      clearWalkTimers();
+      setIntroStage('entered');
+      setGuidedIndex(guided ? 0 : null);
+      teleportToZone(ZONES[0]);
+    },
+    [clearWalkTimers, teleportToZone]
+  );
+
+  const startEntranceWalk = useCallback(
+    (guided: boolean) => {
+      if (introStage !== 'gate') return;
+      clearWalkTimers();
+      setIntroStage('walking');
+
+      // Position camera at the courtyard entrance threshold behind the overlay
+      setCameraTarget({
+        position: [0, 1.7, 28],
+        lookAt: [0, 1.7, 14],
+        timestamp: Date.now(),
+      });
+
+      // Step forward into the exhibition courtyard as the doorway fades into 3D
+      const stepInTimer = window.setTimeout(() => {
+        teleportToZone(ZONES[0]);
+      }, 1300);
+
+      const completeTimer = window.setTimeout(() => {
+        setIntroStage('entered');
+        setGuidedIndex(guided ? 0 : null);
+      }, 2600);
+
+      walkTimersRef.current = [stepInTimer, completeTimer];
+    },
+    [introStage, clearWalkTimers, teleportToZone]
+  );
+
   const startGuidedTour = () => {
-    setEntered(true);
+    if (introStage === 'gate') {
+      startEntranceWalk(true);
+      return;
+    }
+    setIntroStage('entered');
     setGuidedIndex(0);
     teleportToZone(ZONES[0]);
   };
@@ -178,50 +235,81 @@ export function App() {
         onPlayerMove={handlePlayerMove}
         cameraTarget={cameraTarget}
         modalOpen={anyModalOpen}
+        virtualMoveRef={virtualMoveRef}
       />
 
-      {/* Welcome Gate Overlay */}
-      {!entered && (
-        <div className="welcome-overlay">
-          <div className="welcome-card">
-            <div className="welcome-portrait-wrap">
-              <img
-                src="/images/exhibits/ban-tuyen-ngon-3d.jpg"
-                alt="Chủ tịch Hồ Chí Minh"
-                className="welcome-portrait-img"
-              />
-            </div>
-            <div className="welcome-emblem">✦ KHÔNG GIAN VĂN HÓA HỒ CHÍ MINH 3D ✦</div>
-            <h1 className="welcome-title">Hành Trình Ánh Sáng</h1>
-            <p className="welcome-subtitle">
-              Kiến trúc bảo tàng mở theo góc nhìn thứ nhất · Trục dòng thời gian 1890 – 1969 · Kết
-              nối 23 di tích Quốc gia
-            </p>
+      {/* Entrance Gate & Walk-In Overlay */}
+      {introStage !== 'entered' && (
+        <div
+          className={`entrance-overlay ${introStage === 'walking' ? 'is-walking' : ''}`}
+        >
+          <div className="entrance-photo-stage">
+            <img
+              src="/images/entrance-gate.jpg"
+              alt=""
+              aria-hidden="true"
+              className="entrance-photo-backdrop"
+            />
+            <img
+              src="/images/entrance-gate.jpg"
+              alt="Ban Chỉ Huy Quân Sự Xã Đảo Thạnh An - Cổng vào triển lãm"
+              className="entrance-photo-img"
+            />
+            <div className="entrance-vignette" />
+            <div className="entrance-doorway-glow" />
 
-            <div className="welcome-zones-preview">
-              {ZONES.map((z) => (
-                <div key={z.id} className="welcome-zone-chip">
-                  <span className="chip-era">{z.era}</span>
-                  <strong>{z.shortName}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="welcome-actions">
-              <button className="btn-primary btn-lg" onClick={() => setEntered(true)}>
-                <Compass size={18} /> Tự do khám phá 3D
+            {introStage === 'gate' && (
+              <button
+                type="button"
+                className="entrance-door-hotspot"
+                onClick={() => startEntranceWalk(false)}
+                aria-label="Bước qua cổng chính vào khuôn viên triển lãm"
+              >
+                <span className="hotspot-pulse" />
+                <span className="hotspot-label">Nhấn vào lối đi để bước vào</span>
               </button>
-              <button className="btn-secondary btn-lg" onClick={startGuidedTour}>
-                <Play size={18} /> Tham quan dẫn đường
-              </button>
-            </div>
-
-            <p className="welcome-controls-note">
-              Điều khiển: <strong>W A S D</strong> hoặc <strong>Mũi tên</strong> để đi ·{' '}
-              <strong>Kéo chuột / Chạm</strong> để nhìn quanh · <strong>Nhấn sàn</strong> để bước
-              tới · <strong>Nhấn hiện vật</strong> để xem tư liệu
-            </p>
+            )}
           </div>
+
+          {introStage === 'gate' && (
+            <div className="entrance-panel">
+              <div className="entrance-badge">
+                ✦ BAN CHỈ HUY QUÂN SỰ XÃ ĐẢO THẠNH AN · KHÔNG GIAN VĂN HÓA HỒ CHÍ MINH 3D ✦
+              </div>
+              <h1 className="entrance-title">Hành Trình Ánh Sáng</h1>
+              <p className="entrance-subtitle">
+                Bước qua cổng trụ sở để tiến vào khuôn viên triển lãm 3D theo dòng thời gian 1890 – 1969
+              </p>
+
+              <div className="welcome-actions">
+                <button
+                  className="btn-primary btn-lg"
+                  onClick={() => startEntranceWalk(false)}
+                >
+                  <Compass size={18} /> Bước vào tham quan
+                </button>
+                <button className="btn-secondary btn-lg" onClick={startGuidedTour}>
+                  <Play size={18} /> Tham quan dẫn đường
+                </button>
+              </div>
+            </div>
+          )}
+
+          {introStage === 'walking' && (
+            <div className="entrance-walking-hud">
+              <div className="walking-pill">
+                <span className="walking-dot" />
+                <span>Đang bước vào khuôn viên triển lãm...</span>
+              </div>
+              <button
+                type="button"
+                className="walking-skip-btn"
+                onClick={() => finishEntranceWalk(false)}
+              >
+                Bỏ qua
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -260,7 +348,7 @@ export function App() {
           {/* Top-Right Action Toolbar */}
           <div className="hud-top-right">
             <button
-              className={`tool-btn ${pointerLock ? 'active' : ''}`}
+              className={`tool-btn fps-lock-btn ${pointerLock ? 'active' : ''}`}
               onClick={() => setPointerLock((p) => !p)}
               title="Bật/Tắt khóa chuột FPS"
             >
@@ -344,7 +432,11 @@ export function App() {
             <div className={`crosshair ${hoveredExhibit || hoveredTable ? 'targeting' : ''}`}>
               <div className="crosshair-dot" />
               {hoveredExhibit && (
-                <div className="hover-prompt">
+                <button
+                  type="button"
+                  className="hover-prompt"
+                  onClick={() => handleSelectExhibit(hoveredExhibit)}
+                >
                   <img
                     src={hoveredExhibit.imageUrl}
                     alt={hoveredExhibit.title}
@@ -353,9 +445,9 @@ export function App() {
                   <div className="hover-prompt-text">
                     <span className="hover-year">{hoveredExhibit.year}</span>
                     <strong>{hoveredExhibit.title}</strong>
-                    <small>Nhấn chuột hoặc phím E để xem ảnh & tư liệu</small>
+                    <small>Chạm hoặc nhấn chuột / phím E để xem tư liệu</small>
                   </div>
-                </div>
+                </button>
               )}
               {!hoveredExhibit && hoveredTable && (
                 <div className="hover-prompt">
@@ -370,6 +462,92 @@ export function App() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Mobile Virtual D-Pad for Walking */}
+          {!anyModalOpen && (
+            <div className="mobile-dpad" aria-label="Bộ điều khiển di chuyển">
+              <button
+                type="button"
+                className="dpad-btn dpad-up"
+                aria-label="Đi tới"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.forward = 1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+              >
+                <ChevronUp size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-left"
+                aria-label="Sang trái"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.right = -1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-right"
+                aria-label="Sang phải"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.right = 1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.right = 0;
+                }}
+              >
+                <ChevronRight size={20} />
+              </button>
+              <button
+                type="button"
+                className="dpad-btn dpad-down"
+                aria-label="Đi lùi"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  virtualMoveRef.current.forward = -1;
+                }}
+                onPointerUp={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerLeave={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+                onPointerCancel={() => {
+                  virtualMoveRef.current.forward = 0;
+                }}
+              >
+                <ChevronDown size={20} />
+              </button>
             </div>
           )}
 
