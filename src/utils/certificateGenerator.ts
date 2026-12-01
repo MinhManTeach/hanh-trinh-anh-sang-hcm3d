@@ -19,9 +19,25 @@ export function formatDobDisplay(dob: string): string {
 }
 
 /**
+ * Loads an image from a URL for canvas drawing.
+ */
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/**
  * Draws the minimalist, centered Certificate of Achievement onto an HTMLCanvasElement.
  */
-export function drawCertificateCanvas(data: CertificateData): HTMLCanvasElement {
+export async function drawCertificateCanvas(
+  data: CertificateData
+): Promise<HTMLCanvasElement> {
+  const logoImg = await loadImage('/images/cert-logo.jpg');
   const canvas = document.createElement('canvas');
   const W = 1600;
   const H = 1130;
@@ -55,8 +71,24 @@ export function drawCertificateCanvas(data: CertificateData): HTMLCanvasElement 
   drawCornerLotusFan(ctx, W - 64, H - 64, Math.PI);
   drawCornerLotusFan(ctx, 64, H - 64, -Math.PI / 2);
 
-  // 4. Top centered emblem (Crimson & Gold Lotus Medallion)
-  drawTopEmblem(ctx, W / 2, 128);
+  // 4. Top centered emblem logo (uploaded Quân hiệu / Quốc huy)
+  if (logoImg && logoImg.naturalWidth > 0) {
+    const cx = W / 2;
+    const cy = 126;
+    const r = 52;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    // Crop tightly around the circular emblem (source is slightly wider than tall)
+    const size = Math.min(logoImg.naturalWidth, logoImg.naturalHeight) * 0.92;
+    const sx = (logoImg.naturalWidth - size) / 2;
+    const sy = (logoImg.naturalHeight - size) / 2;
+    ctx.drawImage(logoImg, sx, sy, size, size, cx - r, cy - r, r * 2, r * 2);
+    ctx.restore();
+  } else {
+    drawTopEmblem(ctx, W / 2, 126);
+  }
 
   // 5. Centered Header & Title
   ctx.textAlign = 'center';
@@ -162,13 +194,14 @@ export function drawCertificateCanvas(data: CertificateData): HTMLCanvasElement 
   return canvas;
 }
 
-export function renderCertificateDataUrl(data: CertificateData): string {
-  return drawCertificateCanvas(data).toDataURL('image/png');
+export async function renderCertificateDataUrl(data: CertificateData): Promise<string> {
+  const canvas = await drawCertificateCanvas(data);
+  return canvas.toDataURL('image/png');
 }
 
-export function renderCertificateBlob(data: CertificateData): Promise<Blob | null> {
+export async function renderCertificateBlob(data: CertificateData): Promise<Blob | null> {
+  const canvas = await drawCertificateCanvas(data);
   return new Promise((resolve) => {
-    const canvas = drawCertificateCanvas(data);
     canvas.toBlob((blob) => resolve(blob), 'image/png');
   });
 }

@@ -249,14 +249,19 @@ export const QuizModal: React.FC<QuizModalProps> = ({
       setCertDataUrl(null);
       return;
     }
-    const url = renderCertificateDataUrl({
+    let cancelled = false;
+    renderCertificateDataUrl({
       fullName: fullName.trim() || 'Phạm Minh Mẫn',
-      dob: dob.trim() || '01.01.2000',
+      dob: dob.trim() || '01/01/2000',
       organization: organization.trim(),
       issueDate: new Date(),
       issueNumber,
+    }).then((url) => {
+      if (!cancelled) setCertDataUrl(url);
     });
-    setCertDataUrl(url);
+    return () => {
+      cancelled = true;
+    };
   }, [unlockedQuiz, allCorrect, fullName, dob, organization, issueNumber]);
 
   const handleRetryWrong = () => {
