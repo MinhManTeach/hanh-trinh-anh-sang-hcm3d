@@ -63,7 +63,7 @@ export function drawCertificateCanvas(data: CertificateData): HTMLCanvasElement 
 
   ctx.fillStyle = '#8A6D3B';
   ctx.font = '600 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-  ctx.fillText('KHÔNG GIAN VĂN HÓA HỒ CHÍ MINH 3D', W / 2, 224);
+  ctx.fillText('BAN CHỈ HUY QUÂN SỰ XÃ THẠNH AN', W / 2, 224);
 
   ctx.fillStyle = '#8C1D18';
   ctx.font = 'bold 82px "Playfair Display", Georgia, serif';
@@ -108,12 +108,12 @@ export function drawCertificateCanvas(data: CertificateData): HTMLCanvasElement 
   ctx.fillStyle = '#241812';
   ctx.font = '500 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
   ctx.fillText(
-    'đã tham quan đủ 16 hiện vật – sự kiện và trả lời đúng 10/10 câu hỏi tìm hiểu',
+    'đã tham quan đủ sáu phòng trưng bày và hoàn thành phần đố vui về cuộc đời, sự nghiệp,',
     W / 2,
     688
   );
   ctx.fillText(
-    'về cuộc đời, sự nghiệp, tấm gương đạo đức của Chủ tịch Hồ Chí Minh.',
+    'tấm gương đạo đức của Chủ tịch Hồ Chí Minh.',
     W / 2,
     724
   );
