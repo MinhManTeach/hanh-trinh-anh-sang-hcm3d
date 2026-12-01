@@ -25,7 +25,10 @@ import {
   QUIZ_QUESTIONS,
   type ExhibitItem,
 } from '../data/museumData';
-import { renderCertificateDataUrl } from '../utils/certificateGenerator';
+import {
+  renderCertificateBlob,
+  renderCertificateDataUrl,
+} from '../utils/certificateGenerator';
 import {
   PRESET_REFLECTIONS,
   validateGuestbookInput,
@@ -204,6 +207,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   );
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [certDataUrl, setCertDataUrl] = useState<string | null>(null);
+  const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
 
   const issueNumber = useMemo(() => {
     const saved = sessionStorage.getItem('hcm3d_issue_no');
@@ -267,18 +271,62 @@ export const QuizModal: React.FC<QuizModalProps> = ({
     });
   };
 
-  const handleDownloadCertificate = () => {
-    if (!certDataUrl) return;
-    const safeName = (fullName.trim() || 'Khach-Tham-Quan')
+  const handleDownloadCertificate = async () => {
+    setDownloadFeedback(null);
+    const certPayload = {
+      fullName: fullName.trim() || 'Phạm Minh Mẫn',
+      dob: dob.trim() || '01/01/2000',
+      organization: organization.trim(),
+      issueDate: new Date(),
+      issueNumber,
+    };
+    const safeName = certPayload.fullName
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9-_]+/g, '-');
-    const a = document.createElement('a');
-    a.href = certDataUrl;
-    a.download = `Giay-Chung-Nhan-HCM3D-${safeName}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const fileName = `Giay-Chung-Nhan-HCM3D-${safeName}.png`;
+
+    try {
+      const blob = await renderCertificateBlob(certPayload);
+      if (!blob) throw new Error('Blob failed');
+
+      // 1. Mobile / Tablet: try native Web Share API with File first if supported on touch devices
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+        try {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Giấy Chứng Nhận – Hành Trình Ánh Sáng 3D',
+            });
+            setDownloadFeedback('Đã mở bảng lưu/chia sẻ ảnh trên điện thoại.');
+            return;
+          }
+        } catch (shareErr) {
+          // If user cancelled share, stop; otherwise fall through to Blob download
+          if (shareErr instanceof Error && shareErr.name === 'AbortError') return;
+        }
+      }
+
+      // 2. Standard Blob ObjectURL download (much more reliable than data: URI on Android/Desktop)
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+      setDownloadFeedback(
+        'Đã gửi lệnh tải xuống! Nếu dùng iPhone/Zalo không tự tải, hãy nhấn giữ trực tiếp vào ảnh bên dưới và chọn "Lưu ảnh".'
+      );
+    } catch {
+      if (certDataUrl) {
+        window.open(certDataUrl, '_blank', 'noopener');
+      }
+    }
   };
 
   return (
@@ -409,6 +457,9 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                     className="certificate-preview-img"
                   />
                 </div>
+                {downloadFeedback && (
+                  <p className="download-feedback-note">{downloadFeedback}</p>
+                )}
               </div>
             )}
 
