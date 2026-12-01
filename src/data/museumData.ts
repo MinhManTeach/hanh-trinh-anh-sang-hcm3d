@@ -56,6 +56,125 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface BookItem {
+  id: string;
+  title: string;
+  pages: string;
+  author: string;
+  publisher: string;
+  readUrl: string;
+  sourceLabel: string;
+  coverBg: string;
+  coverAccent: string;
+  description: string;
+}
+
+export const HANDBOOK_RESOURCE = {
+  title: 'Sổ Tay Xây Dựng Không Gian Văn Hóa Hồ Chí Minh',
+  publisher: 'Nhà xuất bản Trẻ',
+  pages: '72 trang (PDF)',
+  pdfUrl: '/docs/so-tay-khong-gian-van-hoa-hcm.pdf',
+  description:
+    'Tài liệu hướng dẫn chính thức gồm định hướng xây dựng, các hoạt động, phông trang trí, 30 câu nói nổi tiếng của Bác Hồ, bản đồ 30 năm tìm đường cứu nước và danh mục sách về Bác.',
+};
+
+export const BOOKS_ABOUT_BAC_HO: BookItem[] = [
+  {
+    id: 'book-1',
+    title: 'Chuyện kể về Bác Hồ qua các tài liệu và hiện vật',
+    pages: '352 trang',
+    author: 'Khu Di tích Phủ Chủ tịch',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl:
+      'https://stbook.vn/sach-viet-ve-chu-tich-ho-chi-minh?code=chuyen-ke-ve-bac-ho-qua-cac-tai-lieu-va-hien-vat&id=303',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#9ED8DB',
+    coverAccent: '#1D5E63',
+    description:
+      '29 câu chuyện xúc động gắn với các kỷ vật giản dị của Bác tại Phủ Chủ tịch như đôi dép cao su, máy chữ, chiếc chuông cầu thang nhà sàn.',
+  },
+  {
+    id: 'book-2',
+    title: 'Chuyện kể về thời niên thiếu của Bác Hồ',
+    pages: '252 trang',
+    author: 'Bùi Ngọc Tam',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl: 'https://stbook.vn/store_detail/chuyen-ke-ve-thoi-nien-thieu-cua-bac-ho/214',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#D8F0D2',
+    coverAccent: '#9E1F1A',
+    description:
+      'Những câu chuyện chân thực về tuổi thơ cậu bé Nguyễn Sinh Cung tại Làng Sen, Hoàng Trù và quãng thời gian niên thiếu ở Huế.',
+  },
+  {
+    id: 'book-3',
+    title: 'Đường Bác Hồ đi cứu nước',
+    pages: '680 trang',
+    author: 'GS. Trình Quang Phú',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl: 'https://stbook.vn/store_detail/duong-bac-ho-di-cuu-nuoc/305',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#8A4424',
+    coverAccent: '#E6A85C',
+    description:
+      'Tái hiện hành trình 30 năm bôn ba qua các đại dương từ Bến Nhà Rồng (1911) đến ngày trở về Tổ quốc lãnh đạo Cách mạng Tháng Tám.',
+  },
+  {
+    id: 'book-4',
+    title: 'Bác Hồ ở Tân Trào',
+    pages: '256 trang',
+    author: 'Ngô Quân Lập (tuyển chọn)',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl: 'https://stbook.vn/sach-viet-ve-chu-tich-ho-chi-minh',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#B7E4D8',
+    coverAccent: '#256B45',
+    description:
+      'Tập hợp hồi ký của các đồng chí lãnh đạo và đồng bào chiến khu Việt Bắc về những ngày Bác chỉ đạo Tổng khởi nghĩa tại Tân Trào 1945.',
+  },
+  {
+    id: 'book-5',
+    title: 'Chuyện thường ngày của Bác Hồ',
+    pages: '188 trang',
+    author: 'Hồng Khanh',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl:
+      'https://stbook.vn/sach-viet-ve-chu-tich-ho-chi-minh?code=chuyen-thuong-ngay-cua-bac-ho-tai-ban-co-sua-chua-bo-sung-&id=1172',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#E6DC8F',
+    coverAccent: '#8C1D18',
+    description:
+      'Khắc họa phong cách, nếp sống bình dị, cần kiệm và tình cảm sâu nặng của Bác qua lời kể của các chiến sĩ cận vệ.',
+  },
+  {
+    id: 'book-6',
+    title: 'Truyện kể về Bác Hồ — Những chặng đường trường kỳ kháng chiến',
+    pages: '118 trang',
+    author: 'Vũ Kỳ',
+    publisher: 'NXB Chính trị Quốc gia Sự thật',
+    readUrl:
+      'https://stbook.vn/by_publisher?product_id=677&publisher=Nh%C3%A0%20xu%E1%BA%A5t%20b%E1%BA%A3n%20Ch%C3%ADnh%20tr%E1%BB%8B%20qu%E1%BB%91c%20gia%20S%E1%BB%B1%20th%E1%BA%ADt',
+    sourceLabel: 'Đọc trên STBook',
+    coverBg: '#F1D4B4',
+    coverAccent: '#B5221B',
+    description:
+      'Những câu chuyện cảm động do người thư ký riêng của Bác ghi lại trong suốt những năm tháng kháng chiến gian khổ mà hào hùng.',
+  },
+  {
+    id: 'book-7',
+    title: 'Hồ Chí Minh Người đi thức tỉnh tâm hồn',
+    pages: '402 trang',
+    author: 'Đặng Quốc Bảo · Phạm Minh Giản',
+    publisher: 'NXB Thông tin & Truyền thông',
+    readUrl: 'https://ebook365.vn/ho-chi-minh-nguoi-di-thuc-tinh-tam-hon-r512.html',
+    sourceLabel: 'Đọc trên Ebook365',
+    coverBg: '#EFEAE0',
+    coverAccent: '#9A241E',
+    description:
+      'Chuyên khảo sâu sắc về tư tưởng, triết lý giáo dục và hành trình Tất Thành – Ái Quốc – Chí Minh nhằm thức tỉnh khát vọng dựng xây đất nước.',
+  },
+];
+
 export const ZONES: ZoneInfo[] = [
   {
     id: 'courtyard',

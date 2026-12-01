@@ -18,7 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  BOOKS_ABOUT_BAC_HO,
   EXHIBITS,
+  HANDBOOK_RESOURCE,
   HERITAGE_SITES_23,
   QUIZ_QUESTIONS,
   type ExhibitItem,
@@ -746,6 +748,118 @@ export const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
         <button className="btn-primary" onClick={onClose}>
           Đã hiểu
         </button>
+      </div>
+    </div>
+  </div>
+);
+
+/* 6. Optional Courtyard Handbook PDF Modal (Sổ tay NXB Trẻ - 72 trang) */
+export const HandbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+  <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-card xl-modal" onClick={(e) => e.stopPropagation()}>
+      <button className="modal-close" onClick={onClose} aria-label="Đóng">
+        <X size={20} />
+      </button>
+
+      <div className="passport-banner">
+        <BookOpen size={28} />
+        <div>
+          <h3>{HANDBOOK_RESOURCE.title}</h3>
+          <p>
+            {HANDBOOK_RESOURCE.publisher} · {HANDBOOK_RESOURCE.pages} · Tài liệu tham khảo tự chọn
+            (không bắt buộc để nhận chứng nhận)
+          </p>
+        </div>
+      </div>
+
+      <p className="handbook-desc">{HANDBOOK_RESOURCE.description}</p>
+
+      <div className="handbook-actions">
+        <a
+          href={HANDBOOK_RESOURCE.pdfUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-primary link-btn"
+        >
+          <ExternalLink size={16} /> Mở Sổ Tay Toàn Màn Hình
+        </a>
+        <a
+          href={HANDBOOK_RESOURCE.pdfUrl}
+          download="So-Tay-Xay-Dung-Khong-Gian-Van-Hoa-Ho-Chi-Minh.pdf"
+          className="btn-secondary link-btn"
+        >
+          <Download size={16} /> Tải File Sổ Tay (.PDF)
+        </a>
+      </div>
+
+      <div className="pdf-viewer-frame">
+        <iframe
+          src={`${HANDBOOK_RESOURCE.pdfUrl}#view=FitH`}
+          title={HANDBOOK_RESOURCE.title}
+          className="pdf-iframe"
+        />
+      </div>
+    </div>
+  </div>
+);
+
+/* 7. Optional Courtyard Books Shelf Modal (7 đầu sách về Bác Hồ) */
+export const BooksModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+  <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-card xl-modal" onClick={(e) => e.stopPropagation()}>
+      <button className="modal-close" onClick={onClose} aria-label="Đóng">
+        <X size={20} />
+      </button>
+
+      <div className="books-modal-header">
+        <h3>Sách về Bác Hồ</h3>
+        <p>
+          Đọc trực tuyến những đầu sách giới thiệu về Chủ tịch Hồ Chí Minh · Tài liệu tham khảo tự
+          chọn (không bắt buộc để nhận chứng nhận)
+        </p>
+      </div>
+
+      <div className="books-shelf-grid">
+        {BOOKS_ABOUT_BAC_HO.map((book) => (
+          <a
+            key={book.id}
+            href={book.readUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="book-shelf-card"
+            title={book.description}
+          >
+            <div
+              className="book-cover-art"
+              style={{
+                background: `linear-gradient(155deg, ${book.coverBg} 0%, #ffffff 100%)`,
+                borderColor: book.coverAccent,
+              }}
+            >
+              <div className="book-cover-spine" style={{ backgroundColor: book.coverAccent }} />
+              <div className="book-cover-inner">
+                <span className="book-cover-badge" style={{ color: book.coverAccent }}>
+                  ★ HỒ CHÍ MINH
+                </span>
+                <strong className="book-cover-title" style={{ color: '#241812' }}>
+                  {book.title}
+                </strong>
+                <span className="book-cover-author">{book.author}</span>
+                <span className="book-cover-pub" style={{ backgroundColor: book.coverAccent }}>
+                  {book.publisher}
+                </span>
+              </div>
+            </div>
+
+            <div className="book-card-info">
+              <strong className="book-card-name">{book.title}</strong>
+              <span className="book-card-pages">{book.pages}</span>
+              <span className="book-card-link">
+                {book.sourceLabel} <ExternalLink size={12} />
+              </span>
+            </div>
+          </a>
+        ))}
       </div>
     </div>
   </div>

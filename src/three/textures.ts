@@ -163,6 +163,94 @@ export function createBronzeDrumTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Generates the cover texture for "Sổ tay xây dựng Không gian văn hóa Hồ Chí Minh".
+ */
+export function createHandbookCoverTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 720;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, 512, 720);
+
+  ctx.strokeStyle = '#C89B3C';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 488, 696);
+
+  // Crimson lotus medallion silhouette at top
+  ctx.fillStyle = '#B82025';
+  ctx.beginPath();
+  ctx.arc(256, 130, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFF7E8';
+  ctx.font = 'bold 42px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★', 256, 145);
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('SỔ TAY', 256, 240);
+  ctx.font = 'bold 34px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('XÂY DỰNG', 256, 286);
+  ctx.fillText('KHÔNG GIAN VĂN HÓA', 256, 332);
+  ctx.fillText('HỒ CHÍ MINH', 256, 378);
+
+  // Golden lotus motif at bottom
+  ctx.fillStyle = '#E8CA82';
+  ctx.beginPath();
+  ctx.ellipse(256, 540, 120, 48, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(210, 510, 42, 75, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(302, 510, 42, 75, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('NHÀ XUẤT BẢN TRẺ', 256, 650);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates a dark brass & gold nameplate texture for courtyard reading tables.
+ */
+export function createTablePlacardTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#24160E';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = '#D9AD4B';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 176);
+
+  ctx.fillStyle = '#FFE394';
+  ctx.font = 'bold 26px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 74);
+
+  ctx.fillStyle = '#E8D8BE';
+  ctx.font = '18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText(subtitle, 256, 118);
+
+  ctx.fillStyle = '#9ED8A8';
+  ctx.font = 'bold 16px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('▸ Nhấn vào bàn để đọc tài liệu (Không bắt buộc)', 256, 156);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Generates a 360-degree painted sky dome texture with golden clouds & misty mountains.
  */
 export function createSkyDomeTexture(): THREE.CanvasTexture {
@@ -215,6 +303,94 @@ export function createSkyDomeTexture(): THREE.CanvasTexture {
     ctx.closePath();
     ctx.fill();
   });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates the cover texture for "Sổ tay xây dựng Không gian văn hóa Hồ Chí Minh".
+ */
+export function createHandbookCoverTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 720;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, 512, 720);
+
+  ctx.strokeStyle = '#C89B3C';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 488, 696);
+
+  // Crimson lotus medallion silhouette at top
+  ctx.fillStyle = '#B82025';
+  ctx.beginPath();
+  ctx.arc(256, 130, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFF7E8';
+  ctx.font = 'bold 42px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★', 256, 145);
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('SỔ TAY', 256, 240);
+  ctx.font = 'bold 34px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('XÂY DỰNG', 256, 286);
+  ctx.fillText('KHÔNG GIAN VĂN HÓA', 256, 332);
+  ctx.fillText('HỒ CHÍ MINH', 256, 378);
+
+  // Golden lotus motif at bottom
+  ctx.fillStyle = '#E8CA82';
+  ctx.beginPath();
+  ctx.ellipse(256, 540, 120, 48, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(210, 510, 42, 75, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(302, 510, 42, 75, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('NHÀ XUẤT BẢN TRẺ', 256, 650);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates a dark brass & gold nameplate texture for courtyard reading tables.
+ */
+export function createTablePlacardTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#24160E';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = '#D9AD4B';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 176);
+
+  ctx.fillStyle = '#FFE394';
+  ctx.font = 'bold 26px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 74);
+
+  ctx.fillStyle = '#E8D8BE';
+  ctx.font = '18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText(subtitle, 256, 118);
+
+  ctx.fillStyle = '#9ED8A8';
+  ctx.font = 'bold 16px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('▸ Nhấn vào bàn để đọc tài liệu (Không bắt buộc)', 256, 156);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -277,6 +453,94 @@ export function createBannerTexture(header: string, motto: string): THREE.Canvas
   ctx.fillStyle = '#E5BA5B';
   ctx.font = '24px "Be Vietnam Pro", "Segoe UI", sans-serif';
   ctx.fillText('❖', 128, 710);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates the cover texture for "Sổ tay xây dựng Không gian văn hóa Hồ Chí Minh".
+ */
+export function createHandbookCoverTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 720;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, 512, 720);
+
+  ctx.strokeStyle = '#C89B3C';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 488, 696);
+
+  // Crimson lotus medallion silhouette at top
+  ctx.fillStyle = '#B82025';
+  ctx.beginPath();
+  ctx.arc(256, 130, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFF7E8';
+  ctx.font = 'bold 42px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★', 256, 145);
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('SỔ TAY', 256, 240);
+  ctx.font = 'bold 34px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('XÂY DỰNG', 256, 286);
+  ctx.fillText('KHÔNG GIAN VĂN HÓA', 256, 332);
+  ctx.fillText('HỒ CHÍ MINH', 256, 378);
+
+  // Golden lotus motif at bottom
+  ctx.fillStyle = '#E8CA82';
+  ctx.beginPath();
+  ctx.ellipse(256, 540, 120, 48, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(210, 510, 42, 75, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(302, 510, 42, 75, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#B82025';
+  ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('NHÀ XUẤT BẢN TRẺ', 256, 650);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates a dark brass & gold nameplate texture for courtyard reading tables.
+ */
+export function createTablePlacardTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#24160E';
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = '#D9AD4B';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 176);
+
+  ctx.fillStyle = '#FFE394';
+  ctx.font = 'bold 26px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 74);
+
+  ctx.fillStyle = '#E8D8BE';
+  ctx.font = '18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText(subtitle, 256, 118);
+
+  ctx.fillStyle = '#9ED8A8';
+  ctx.font = 'bold 16px "Be Vietnam Pro", "Segoe UI", sans-serif';
+  ctx.fillText('▸ Nhấn vào bàn để đọc tài liệu (Không bắt buộc)', 256, 156);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

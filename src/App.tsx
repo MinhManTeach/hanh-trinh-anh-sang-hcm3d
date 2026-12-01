@@ -16,10 +16,12 @@ import {
 } from 'lucide-react';
 import { ambientAudio } from './audio/ambientAudio';
 import { Minimap } from './components/Minimap';
-import { MuseumCanvas, type CameraTarget } from './components/MuseumCanvas';
+import { MuseumCanvas, type CameraTarget, type TableId } from './components/MuseumCanvas';
 import {
+  BooksModal,
   ExhibitModal,
   GuestbookModal,
+  HandbookModal,
   HelpModal,
   QuizModal,
   SitesDrawer,
@@ -27,7 +29,7 @@ import {
 import { EXHIBITS, ZONES, type ExhibitItem, type ZoneInfo } from './data/museumData';
 import './App.css';
 
-type ActiveOverlay = 'none' | 'sites' | 'quiz' | 'guestbook' | 'help';
+type ActiveOverlay = 'none' | 'sites' | 'quiz' | 'guestbook' | 'help' | 'handbook' | 'books';
 
 function detectZoneId(x: number, z: number): string {
   if (z > 12) return 'courtyard';
@@ -50,6 +52,7 @@ export function App() {
   const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
 
   const [hoveredExhibit, setHoveredExhibit] = useState<ExhibitItem | null>(null);
+  const [hoveredTable, setHoveredTable] = useState<TableId | null>(null);
   const [selectedExhibit, setSelectedExhibit] = useState<ExhibitItem | null>(null);
   const [discoveredIds, setDiscoveredIds] = useState<Set<string>>(() => new Set());
   const [autoOpenedQuiz, setAutoOpenedQuiz] = useState(false);
@@ -94,6 +97,10 @@ export function App() {
       next.add(ex.id);
       return next;
     });
+  }, []);
+
+  const handleSelectTable = useCallback((tableId: TableId) => {
+    setActiveOverlay(tableId === 'handbook-table' ? 'handbook' : 'books');
   }, []);
 
   const handleCloseExhibitModal = useCallback(() => {
@@ -166,6 +173,8 @@ export function App() {
         onPointerLockChange={setPointerLock}
         onSelectExhibit={handleSelectExhibit}
         onHoverExhibit={setHoveredExhibit}
+        onSelectTable={handleSelectTable}
+        onHoverTable={setHoveredTable}
         onPlayerMove={handlePlayerMove}
         cameraTarget={cameraTarget}
         modalOpen={anyModalOpen}
@@ -330,9 +339,9 @@ export function App() {
             </button>
           </div>
 
-          {/* Center Crosshair & Exhibit Hover Prompt */}
+          {/* Center Crosshair & Exhibit / Reading Table Hover Prompt */}
           {!anyModalOpen && (
-            <div className={`crosshair ${hoveredExhibit ? 'targeting' : ''}`}>
+            <div className={`crosshair ${hoveredExhibit || hoveredTable ? 'targeting' : ''}`}>
               <div className="crosshair-dot" />
               {hoveredExhibit && (
                 <div className="hover-prompt">
@@ -345,6 +354,19 @@ export function App() {
                     <span className="hover-year">{hoveredExhibit.year}</span>
                     <strong>{hoveredExhibit.title}</strong>
                     <small>Nhấn chuột hoặc phím E để xem ảnh & tư liệu</small>
+                  </div>
+                </div>
+              )}
+              {!hoveredExhibit && hoveredTable && (
+                <div className="hover-prompt">
+                  <div className="hover-prompt-text">
+                    <span className="hover-year">TÀI LIỆU THAM KHẢO (TỰ CHỌN)</span>
+                    <strong>
+                      {hoveredTable === 'handbook-table'
+                        ? 'Sổ Tay Xây Dựng Không Gian Văn Hóa HCM'
+                        : 'Tủ Sách Điện Tử Về Bác Hồ (7 đầu sách)'}
+                    </strong>
+                    <small>Nhấn chuột hoặc phím E để mở đọc trực tuyến</small>
                   </div>
                 </div>
               )}
@@ -425,6 +447,8 @@ export function App() {
         <GuestbookModal onClose={() => setActiveOverlay('none')} />
       )}
       {activeOverlay === 'help' && <HelpModal onClose={() => setActiveOverlay('none')} />}
+      {activeOverlay === 'handbook' && <HandbookModal onClose={() => setActiveOverlay('none')} />}
+      {activeOverlay === 'books' && <BooksModal onClose={() => setActiveOverlay('none')} />}
     </div>
   );
 }

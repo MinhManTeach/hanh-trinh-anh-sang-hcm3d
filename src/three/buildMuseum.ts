@@ -9,7 +9,9 @@ import {
   createBannerTexture,
   createBronzeDrumTexture,
   createExhibitPanelTexture,
+  createHandbookCoverTexture,
   createSkyDomeTexture,
+  createTablePlacardTexture,
   createTravertineTexture,
   createWoodTexture,
 } from './textures';
@@ -269,6 +271,123 @@ export function buildMuseum(scene: THREE.Scene): MuseumSceneData {
       scene.add(cap);
     });
   });
+
+  // 2 Interactive Courtyard Reading Tables between 2nd (z=22.8) and 3rd (z=18.5) lanterns
+  const createReadingTableBase = (x: number, z: number, rotY: number, title: string, sub: string) => {
+    const tGroup = new THREE.Group();
+    tGroup.position.set(x, 0.08, z);
+    tGroup.rotation.y = rotY;
+
+    // Tabletop & brass trim
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.85), woodMat);
+    top.position.y = 0.82;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    tGroup.add(top);
+
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.03, 0.89), bronzeMat);
+    rim.position.y = 0.81;
+    tGroup.add(rim);
+
+    // Table cloth runner
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.015, 0.9), crimsonMat);
+    cloth.position.y = 0.865;
+    tGroup.add(cloth);
+
+    // 4 carved legs
+    [
+      [-0.64, -0.32],
+      [0.64, -0.32],
+      [-0.64, 0.32],
+      [0.64, 0.32],
+    ].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.8, 0.09), woodMat);
+      leg.position.set(lx, 0.4, lz);
+      leg.castShadow = true;
+      tGroup.add(leg);
+    });
+
+    // Front angled nameplate placard
+    const pTex = createTablePlacardTexture(title, sub);
+    const placard = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.36),
+      new THREE.MeshBasicMaterial({ map: pTex })
+    );
+    placard.position.set(0, 0.62, 0.44);
+    placard.rotation.x = -0.2;
+    tGroup.add(placard);
+
+    return tGroup;
+  };
+
+  // Left Table (x = -2.45, z = 20.65): Sổ tay Xây dựng Không gian Văn hóa Hồ Chí Minh
+  const handbookTable = createReadingTableBase(
+    -2.45,
+    20.65,
+    0.32,
+    'SỔ TAY KHÔNG GIAN VĂN HÓA',
+    'Ấn phẩm NXB Trẻ · 72 trang PDF'
+  );
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.04, 0.42), bronzeMat);
+  stand.position.set(0, 0.96, 0);
+  stand.rotation.x = 0.35;
+  handbookTable.add(stand);
+
+  const handbookCoverTex = createHandbookCoverTexture();
+  const handbookMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.04, 0.58),
+    [
+      new THREE.MeshStandardMaterial({ color: 0xf4ead2 }),
+      new THREE.MeshStandardMaterial({ color: 0xb82025 }),
+      new THREE.MeshStandardMaterial({ map: handbookCoverTex, roughness: 0.4 }),
+      new THREE.MeshStandardMaterial({ color: 0xffffff }),
+      new THREE.MeshStandardMaterial({ color: 0xf4ead2 }),
+      new THREE.MeshStandardMaterial({ color: 0xf4ead2 }),
+    ]
+  );
+  handbookMesh.position.set(0, 1.0, 0);
+  handbookMesh.rotation.x = 0.35;
+  handbookMesh.castShadow = true;
+  handbookTable.add(handbookMesh);
+
+  handbookTable.traverse((c) => {
+    c.userData.tableId = 'handbook-table';
+  });
+  scene.add(handbookTable);
+  interactables.push(handbookTable);
+  colliders.push({ minX: -3.3, maxX: -1.6, minZ: 19.9, maxZ: 21.4 });
+
+  // Right Table (x = 2.45, z = 20.65): Tủ sách về Bác Hồ (7 đầu sách)
+  const booksTable = createReadingTableBase(
+    2.45,
+    20.65,
+    -0.32,
+    'SÁCH VỀ BÁC HỒ',
+    '7 đầu sách điện tử STBook & Ebook365'
+  );
+  const bookRack = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.05, 0.3), woodMat);
+  bookRack.position.set(0, 0.89, -0.05);
+  booksTable.add(bookRack);
+
+  const bookColors = [0x9ed8db, 0xd8f0d2, 0x8a4424, 0xb7e4d8, 0xe6dc8f, 0xf1d4b4, 0xefeae0];
+  bookColors.forEach((col, idx) => {
+    const bx = -0.48 + idx * 0.16;
+    const book = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.28, 0.2),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 })
+    );
+    book.position.set(bx, 1.04, -0.05);
+    book.rotation.x = -0.15;
+    book.castShadow = true;
+    booksTable.add(book);
+  });
+
+  booksTable.traverse((c) => {
+    c.userData.tableId = 'books-table';
+  });
+  scene.add(booksTable);
+  interactables.push(booksTable);
+  colliders.push({ minX: 1.6, maxX: 3.3, minZ: 19.9, maxZ: 21.4 });
 
   // Bamboo groves & ornamental trees along courtyard sides
   const bambooMat = new THREE.MeshStandardMaterial({ color: 0x45733c, roughness: 0.55 });

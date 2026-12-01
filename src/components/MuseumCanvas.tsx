@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildMuseum, type ColliderBox } from '../three/buildMuseum';
 import type { ExhibitItem } from '../data/museumData';
 
+export type TableId = 'handbook-table' | 'books-table';
+
 export interface CameraTarget {
   position: [number, number, number];
   lookAt: [number, number, number];
@@ -15,6 +17,8 @@ interface MuseumCanvasProps {
   onPointerLockChange: (locked: boolean) => void;
   onSelectExhibit: (exhibit: ExhibitItem) => void;
   onHoverExhibit: (exhibit: ExhibitItem | null) => void;
+  onSelectTable: (tableId: TableId) => void;
+  onHoverTable: (tableId: TableId | null) => void;
   onPlayerMove: (x: number, z: number, yaw: number) => void;
   cameraTarget: CameraTarget | null;
   modalOpen: boolean;
@@ -25,6 +29,8 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
   onPointerLockChange,
   onSelectExhibit,
   onHoverExhibit,
+  onSelectTable,
+  onHoverTable,
   onPlayerMove,
   cameraTarget,
   modalOpen,
@@ -37,12 +43,16 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     onPointerLockChange,
     onSelectExhibit,
     onHoverExhibit,
+    onSelectTable,
+    onHoverTable,
     onPlayerMove,
   });
   callbacksRef.current = {
     onPointerLockChange,
     onSelectExhibit,
     onHoverExhibit,
+    onSelectTable,
+    onHoverTable,
     onPlayerMove,
   };
 
@@ -144,12 +154,24 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
     const pointerNDC = new THREE.Vector2(0, 0);
     const raycaster = new THREE.Raycaster();
     let currentHovered: ExhibitItem | null = null;
+    let currentHoveredTable: TableId | null = null;
 
     const findExhibitFromObject = (obj: THREE.Object3D | null): ExhibitItem | null => {
       let cur: THREE.Object3D | null = obj;
       while (cur) {
         if (cur.userData?.exhibitId) {
           return museum.exhibitMap.get(cur.userData.exhibitId) ?? null;
+        }
+        cur = cur.parent;
+      }
+      return null;
+    };
+
+    const findTableFromObject = (obj: THREE.Object3D | null): TableId | null => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (cur.userData?.tableId) {
+          return cur.userData.tableId as TableId;
         }
         cur = cur.parent;
       }
@@ -171,8 +193,9 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
       if (modalOpenRef.current) return;
       const code = e.code;
       keys.add(code);
-      if (code === 'KeyE' && currentHovered) {
-        callbacksRef.current.onSelectExhibit(currentHovered);
+      if (code === 'KeyE') {
+        if (currentHovered) callbacksRef.current.onSelectExhibit(currentHovered);
+        else if (currentHoveredTable) callbacksRef.current.onSelectTable(currentHoveredTable);
       }
     };
 
@@ -191,6 +214,9 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
         if (currentHovered) {
           document.exitPointerLock?.();
           callbacksRef.current.onSelectExhibit(currentHovered);
+        } else if (currentHoveredTable) {
+          document.exitPointerLock?.();
+          callbacksRef.current.onSelectTable(currentHoveredTable);
         }
         return;
       }
@@ -245,6 +271,11 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
 
         const hitExhibits = raycaster.intersectObjects(museum.interactables, true);
         if (hitExhibits.length > 0 && hitExhibits[0].distance < 18) {
+          const tbl = findTableFromObject(hitExhibits[0].object);
+          if (tbl) {
+            callbacksRef.current.onSelectTable(tbl);
+            return;
+          }
           const ex = findExhibitFromObject(hitExhibits[0].object);
           if (ex) {
             callbacksRef.current.onSelectExhibit(ex);
@@ -394,19 +425,27 @@ export const MuseumCanvas: React.FC<MuseumCanvasProps> = ({
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
 
-      // Hover raycast for exhibit prompt
+      // Hover raycast for exhibit or reading table prompt
       if (!modalOpenRef.current) {
         const rayOrigin =
           document.pointerLockElement === container ? new THREE.Vector2(0, 0) : pointerNDC;
         raycaster.setFromCamera(rayOrigin, camera);
         const hits = raycaster.intersectObjects(museum.interactables, true);
         let nextHover: ExhibitItem | null = null;
+        let nextTable: TableId | null = null;
         if (hits.length > 0 && hits[0].distance < 12) {
-          nextHover = findExhibitFromObject(hits[0].object);
+          nextTable = findTableFromObject(hits[0].object);
+          if (!nextTable) {
+            nextHover = findExhibitFromObject(hits[0].object);
+          }
         }
         if (nextHover?.id !== currentHovered?.id) {
           currentHovered = nextHover;
           callbacksRef.current.onHoverExhibit(nextHover);
+        }
+        if (nextTable !== currentHoveredTable) {
+          currentHoveredTable = nextTable;
+          callbacksRef.current.onHoverTable(nextTable);
         }
       }
 
