@@ -32,7 +32,7 @@ import { EXHIBITS, ZONES, type ExhibitItem, type ZoneInfo } from './data/museumD
 import './App.css';
 
 type ActiveOverlay = 'none' | 'sites' | 'quiz' | 'guestbook' | 'help' | 'handbook' | 'books';
-type IntroStage = 'gate' | 'walking' | 'entered';
+type IntroStage = 'splash' | 'gate' | 'walking' | 'entered';
 
 function detectZoneId(x: number, z: number): string {
   if (z > 12) return 'courtyard';
@@ -44,7 +44,8 @@ function detectZoneId(x: number, z: number): string {
 }
 
 export function App() {
-  const [introStage, setIntroStage] = useState<IntroStage>('gate');
+  const [introStage, setIntroStage] = useState<IntroStage>('splash');
+  const [splashSeconds, setSplashSeconds] = useState(5);
   const entered = introStage === 'entered';
   const walkTimersRef = useRef<number[]>([]);
   const virtualMoveRef = useRef({ forward: 0, right: 0 });
@@ -210,6 +211,22 @@ export function App() {
     teleportToZone(ZONES[nextIdx]);
   };
 
+  // 5-second splash screen before showing entrance gate
+  useEffect(() => {
+    if (introStage !== 'splash') return;
+    const interval = window.setInterval(() => {
+      setSplashSeconds((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval);
+          setIntroStage('gate');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [introStage]);
+
   // Sync Escape key closing overlays cleanly
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -238,8 +255,28 @@ export function App() {
         virtualMoveRef={virtualMoveRef}
       />
 
+      {/* 5-Second Splash Banner (Image 2) */}
+      {introStage === 'splash' && (
+        <div className="splash-overlay" onClick={() => setIntroStage('gate')}>
+          <img
+            src="/images/splash-banner.jpg"
+            alt=""
+            aria-hidden="true"
+            className="entrance-photo-backdrop"
+          />
+          <img
+            src="/images/splash-banner.jpg"
+            alt="Ban Chỉ Huy Quân Sự Xã Thạnh An - Không Gian Văn Hóa Hồ Chí Minh"
+            className="splash-banner-img"
+          />
+          <div className="splash-countdown-pill">
+            Vào cổng sau <strong>{splashSeconds}s</strong> · Chạm để tiếp tục →
+          </div>
+        </div>
+      )}
+
       {/* Entrance Gate & Walk-In Overlay */}
-      {introStage !== 'entered' && (
+      {introStage !== 'entered' && introStage !== 'splash' && (
         <div
           className={`entrance-overlay ${introStage === 'walking' ? 'is-walking' : ''}`}
         >
@@ -252,7 +289,7 @@ export function App() {
             />
             <img
               src="/images/entrance-gate.jpg"
-              alt="Ban Chỉ Huy Quân Sự Xã Đảo Thạnh An - Cổng vào triển lãm"
+              alt="Ban Chỉ Huy Quân Sự Xã Thạnh An - Cổng vào triển lãm"
               className="entrance-photo-img"
             />
             <div className="entrance-vignette" />
