@@ -199,7 +199,7 @@
 .entrance-panel {
   position: relative;
   z-index: 2;
-  max-width: 620px;
+  max-width: 700px;
   width: calc(100% - 32px);
   margin-bottom: 18px;
   padding: 20px 28px 22px;
@@ -224,8 +224,12 @@
   font-size: 14.5px;
   color: rgba(251, 247, 239, 0.88);
   line-height: 1.55;
-  max-width: 520px;
+  max-width: 640px;
   margin: 0 auto 18px;
+}
+
+.nowrap-years {
+  white-space: nowrap;
 }
 
 .entrance-panel .welcome-actions {

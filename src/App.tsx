@@ -312,7 +312,8 @@ export function App() {
             <div className="entrance-panel">
               <h1 className="entrance-title">Hành Trình Ánh Sáng</h1>
               <p className="entrance-subtitle">
-                Bước qua cổng trụ sở để tiến vào khuôn viên triển lãm 3D theo dòng thời gian 1890 – 1969
+                Bước qua cổng trụ sở để tiến vào khuôn viên triển lãm 3D theo dòng thời gian{' '}
+                <span className="nowrap-years">1890 – 1969</span>
               </p>
 
               <div className="welcome-actions">
