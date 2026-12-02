@@ -310,9 +310,6 @@ export function App() {
 
           {introStage === 'gate' && (
             <div className="entrance-panel">
-              <div className="entrance-badge">
-                ✦ BAN CHỈ HUY QUÂN SỰ XÃ ĐẢO THẠNH AN · KHÔNG GIAN VĂN HÓA HỒ CHÍ MINH 3D ✦
-              </div>
               <h1 className="entrance-title">Hành Trình Ánh Sáng</h1>
               <p className="entrance-subtitle">
                 Bước qua cổng trụ sở để tiến vào khuôn viên triển lãm 3D theo dòng thời gian 1890 – 1969
