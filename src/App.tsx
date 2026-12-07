@@ -257,7 +257,8 @@ export function App() {
             className="splash-enter-btn"
             onClick={() => setIntroStage('gate')}
           >
-            Lối vào
+            <Compass size={19} />
+            <span>Lối vào</span>
           </button>
         </div>
       )}

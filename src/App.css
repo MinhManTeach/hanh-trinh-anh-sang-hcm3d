@@ -24,23 +24,28 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
-  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
-  color: #fef08a;
-  border: 2px solid #facc15;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-weight: 700;
+  font-size: 16.5px;
+  letter-spacing: 0.03em;
+  color: #fde68a;
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.95), rgba(105, 16, 16, 0.96));
+  border: 1.5px solid rgba(250, 204, 21, 0.88);
   border-radius: 999px;
-  padding: 13px 40px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  padding: 13px 34px;
   cursor: pointer;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 4px rgba(127, 29, 29, 0.4), 0 14px 36px rgba(0, 0, 0, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
 
 .splash-enter-btn:hover {
   transform: translateX(-50%) translateY(-2px);
-  filter: brightness(1.08);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.25), 0 18px 40px rgba(0, 0, 0, 0.6);
 }
 
 .splash-enter-btn:active {
