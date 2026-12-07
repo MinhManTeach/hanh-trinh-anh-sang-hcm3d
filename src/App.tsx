@@ -51,15 +51,15 @@ export function App() {
   const [pointerLock, setPointerLock] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
 
-  // Attempt to start ceremonial march on outermost splash page; unlock on first user tap
+  // Attempt to start military march on outermost splash page; unlock on first user tap
   useEffect(() => {
     if (introStage !== 'splash') return;
-    const started = ambientAudio.startMarch();
-    if (started) setSoundOn(true);
+    ambientAudio.startMarch(() => setSoundOn(false));
+    setSoundOn(true);
 
     const unlock = () => {
       if (!ambientAudio.getPlaying()) {
-        ambientAudio.startMarch();
+        ambientAudio.startMarch(() => setSoundOn(false));
         setSoundOn(true);
       }
       window.removeEventListener('pointerdown', unlock);
@@ -282,6 +282,7 @@ export function App() {
                 setSoundOn(true);
               }
             }}
+            title="Nhạc nền: Thanh niên làm theo lời Bác (Quân nhạc · CC BY-SA 4.0)"
             aria-label={soundOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
           >
             {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}

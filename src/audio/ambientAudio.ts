@@ -1,11 +1,12 @@
 /**
- * Gentle Web Audio API synthesizer for both:
- * 1. Museum pentatonic ambient mode (`start()`)
- * 2. Ceremonial military-march & lyrical anthem (`startMarch()`) for the entrance splash
- * 100% original synthesis — zero external copyrighted MP3 dependencies.
+ * Audio controller for:
+ * 1. Splash/Entrance Military Band March (`/audio/splash-march.mp3` - "Thanh niên làm theo lời Bác",
+ *    Đoàn Nghi lễ Quân đội, CC BY-SA 4.0 via Wikimedia Commons)
+ * 2. Gentle Web Audio API pentatonic museum ambient (`start()`)
  */
 class AmbientAudioEngine {
   private ctx: AudioContext | null = null;
+  private marchAudio: HTMLAudioElement | null = null;
   private isPlaying = false;
   private mode: 'ambient' | 'march' = 'ambient';
   private timerId: number | null = null;
@@ -15,50 +16,19 @@ class AmbientAudioEngine {
   private readonly notes = [261.63, 293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 698.46];
   private step = 0;
 
-  // Original uplifting ceremonial march melody (frequencies in Hz, F major / pentatonic heroic feel)
-  private readonly marchMelody: { freq: number; beats: number }[] = [
-    { freq: 349.23, beats: 1 },
-    { freq: 440.0, beats: 1 },
-    { freq: 523.25, beats: 2 },
-    { freq: 587.33, beats: 1 },
-    { freq: 523.25, beats: 1 },
-    { freq: 440.0, beats: 2 },
-    { freq: 392.0, beats: 1 },
-    { freq: 440.0, beats: 1 },
-    { freq: 523.25, beats: 1 },
-    { freq: 440.0, beats: 1 },
-    { freq: 349.23, beats: 4 },
-    { freq: 523.25, beats: 1 },
-    { freq: 587.33, beats: 1 },
-    { freq: 698.46, beats: 2 },
-    { freq: 587.33, beats: 1 },
-    { freq: 523.25, beats: 1 },
-    { freq: 440.0, beats: 2 },
-    { freq: 392.0, beats: 1 },
-    { freq: 523.25, beats: 1 },
-    { freq: 440.0, beats: 1 },
-    { freq: 392.0, beats: 1 },
-    { freq: 349.23, beats: 4 }
-  ];
-  private marchIdx = 0;
-  private marchBeat = 0;
-
   public getPlaying(): boolean {
     return this.isPlaying;
   }
 
-  private ensureContext(): AudioContext | null {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
+  private ensureMarchAudio(): HTMLAudioElement {
+    if (!this.marchAudio) {
+      const audio = new Audio('/audio/splash-march.mp3');
+      audio.loop = true;
+      audio.volume = 0.45;
+      audio.preload = 'auto';
+      this.marchAudio = audio;
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
+    return this.marchAudio;
   }
 
   public toggle(): boolean {
@@ -75,38 +45,58 @@ class AmbientAudioEngine {
   }
 
   public start() {
+    this.stopMarchOnly();
     this.mode = 'ambient';
     if (this.isPlaying) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
 
-    this.masterGain = ctx.createGain();
-    this.masterGain.gain.setValueAtTime(0.09, ctx.currentTime);
-    this.masterGain.connect(ctx.destination);
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    this.masterGain.connect(this.ctx.destination);
 
     this.isPlaying = true;
     this.scheduleNextAmbient();
   }
 
-  public startMarch(): boolean {
+  public startMarch(onBlocked?: () => void): boolean {
+    this.stopAmbientOnly();
     this.mode = 'march';
-    if (this.isPlaying) return true;
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-
-    this.masterGain = ctx.createGain();
-    this.masterGain.gain.setValueAtTime(0.14, ctx.currentTime);
-    this.masterGain.connect(ctx.destination);
-
+    const audio = this.ensureMarchAudio();
     this.isPlaying = true;
-    this.marchIdx = 0;
-    this.marchBeat = 0;
-    this.scheduleNextMarch();
-    return ctx.state === 'running';
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        // Browser blocked autoplay before user gesture
+        this.isPlaying = false;
+        if (onBlocked) onBlocked();
+      });
+    }
+    return true;
   }
 
   public stop() {
     this.isPlaying = false;
+    this.stopMarchOnly();
+    this.stopAmbientOnly();
+  }
+
+  private stopMarchOnly() {
+    if (this.marchAudio) {
+      this.marchAudio.pause();
+    }
+  }
+
+  private stopAmbientOnly() {
     if (this.timerId !== null) {
       window.clearTimeout(this.timerId);
       this.timerId = null;
@@ -126,89 +116,6 @@ class AmbientAudioEngine {
 
     const delay = this.step % 4 === 0 ? 1500 : 850;
     this.timerId = window.setTimeout(() => this.scheduleNextAmbient(), delay);
-  }
-
-  private scheduleNextMarch() {
-    if (!this.isPlaying || this.mode !== 'march' || !this.ctx || !this.masterGain) return;
-
-    const item = this.marchMelody[this.marchIdx % this.marchMelody.length];
-    const beatMs = 460;
-    const durSec = (item.beats * beatMs) / 1000;
-
-    this.playBrassLead(item.freq, durSec);
-    for (let b = 0; b < item.beats; b++) {
-      const beatDelay = (b * beatMs) / 1000;
-      const isStrong = (this.marchBeat + b) % 2 === 0;
-      this.playMarchDrum(beatDelay, isStrong);
-    }
-
-    this.marchBeat += item.beats;
-    this.marchIdx++;
-    this.timerId = window.setTimeout(() => this.scheduleNextMarch(), item.beats * beatMs);
-  }
-
-  private playBrassLead(freq: number, durSec: number) {
-    if (!this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-
-    const osc = this.ctx.createOscillator();
-    const sub = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const env = this.ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(freq, now);
-    sub.type = 'triangle';
-    sub.frequency.setValueAtTime(freq * 0.5, now);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1450, now);
-
-    env.gain.setValueAtTime(0.001, now);
-    env.gain.linearRampToValueAtTime(0.28, now + 0.05);
-    env.gain.exponentialRampToValueAtTime(0.18, now + durSec * 0.65);
-    env.gain.exponentialRampToValueAtTime(0.001, now + durSec * 0.96);
-
-    osc.connect(filter);
-    sub.connect(filter);
-    filter.connect(env);
-    env.connect(this.masterGain);
-
-    osc.start(now);
-    sub.start(now);
-    osc.stop(now + durSec);
-    sub.stop(now + durSec);
-  }
-
-  private playMarchDrum(delaySec: number, isBass: boolean) {
-    if (!this.ctx || !this.masterGain) return;
-    const t = this.ctx.currentTime + delaySec;
-
-    if (isBass) {
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(115, t);
-      osc.frequency.exponentialRampToValueAtTime(52, t + 0.14);
-      env.gain.setValueAtTime(0.28, t);
-      env.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      osc.connect(env);
-      env.connect(this.masterGain);
-      osc.start(t);
-      osc.stop(t + 0.2);
-    } else {
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(240, t);
-      osc.frequency.exponentialRampToValueAtTime(140, t + 0.06);
-      env.gain.setValueAtTime(0.1, t);
-      env.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      osc.connect(env);
-      env.connect(this.masterGain);
-      osc.start(t);
-      osc.stop(t + 0.08);
-    }
   }
 
   private playPluck(freq: number) {
