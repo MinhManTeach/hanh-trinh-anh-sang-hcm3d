@@ -50,6 +50,23 @@ export function App() {
   const virtualMoveRef = useRef({ forward: 0, right: 0 });
   const [pointerLock, setPointerLock] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+
+  // Attempt to start ceremonial march on outermost splash page; unlock on first user tap
+  useEffect(() => {
+    if (introStage !== 'splash') return;
+    const started = ambientAudio.startMarch();
+    if (started) setSoundOn(true);
+
+    const unlock = () => {
+      if (!ambientAudio.getPlaying()) {
+        ambientAudio.startMarch();
+        setSoundOn(true);
+      }
+      window.removeEventListener('pointerdown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, [introStage]);
   const [showMinimap, setShowMinimap] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 768 : true
   );
@@ -254,8 +271,32 @@ export function App() {
           />
           <button
             type="button"
+            className="splash-music-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (soundOn) {
+                ambientAudio.stop();
+                setSoundOn(false);
+              } else {
+                ambientAudio.startMarch();
+                setSoundOn(true);
+              }
+            }}
+            aria-label={soundOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+          >
+            {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            <span>{soundOn ? 'Nhạc nền: Bật' : 'Bật nhạc nền'}</span>
+          </button>
+          <button
+            type="button"
             className="splash-enter-btn"
-            onClick={() => setIntroStage('gate')}
+            onClick={() => {
+              if (!soundOn) {
+                ambientAudio.startMarch();
+                setSoundOn(true);
+              }
+              setIntroStage('gate');
+            }}
           >
             <Compass size={19} />
             <span>Lối vào</span>
