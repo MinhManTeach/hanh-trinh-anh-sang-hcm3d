@@ -50,6 +50,16 @@ export function App() {
   const virtualMoveRef = useRef({ forward: 0, right: 0 });
   const [pointerLock, setPointerLock] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [visitCount, setVisitCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch('/api/visits')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.count === 'number') setVisitCount(d.count);
+      })
+      .catch(() => {});
+  }, []);
 
   // Attempt to start military march on outermost splash page; unlock on first user tap
   useEffect(() => {
@@ -187,6 +197,20 @@ export function App() {
       if (introStage !== 'gate') return;
       clearWalkTimers();
       setIntroStage('walking');
+
+      try {
+        if (!sessionStorage.getItem('hcm3d_visit_counted')) {
+          sessionStorage.setItem('hcm3d_visit_counted', '1');
+          fetch('/api/visits', { method: 'POST' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && typeof d.count === 'number') setVisitCount(d.count);
+            })
+            .catch(() => {});
+        }
+      } catch {
+        // ignore sessionStorage errors
+      }
 
       // Position camera at the courtyard entrance threshold behind the overlay
       setCameraTarget({
@@ -340,6 +364,11 @@ export function App() {
 
           {introStage === 'gate' && (
             <div className="entrance-panel">
+              {visitCount !== null && (
+                <div className="entrance-visit-badge">
+                  🏛️ Đã có <strong>{visitCount.toLocaleString('vi-VN')}</strong> lượt vào tham quan
+                </div>
+              )}
               <h1 className="entrance-title">Hành Trình Ánh Sáng</h1>
               <p className="entrance-subtitle">
                 Bước qua cổng trụ sở để tiến vào khuôn viên triển lãm 3D theo dòng thời gian{' '}

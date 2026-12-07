@@ -554,26 +554,47 @@ const DEFAULT_ENTRIES: GuestEntry[] = [
   },
 ];
 
-const GUESTBOOK_STORAGE_KEY = 'hcm3d_guestbook_v2';
+interface GuestEntryWithStatus extends GuestEntry {
+  status?: 'pending' | 'approved';
+}
 
 export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const [entries, setEntries] = useState<GuestEntry[]>(() => {
-    try {
-      // Remove legacy guestbook entries from older version
-      localStorage.removeItem('hcm3d_guestbook');
-      const saved = localStorage.getItem(GUESTBOOK_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : DEFAULT_ENTRIES;
-    } catch {
-      return DEFAULT_ENTRIES;
-    }
-  });
+  const [serverEntries, setServerEntries] = useState<GuestEntryWithStatus[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showPinBox, setShowPinBox] = useState(false);
+  const [adminPin, setAdminPin] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [loadingServer, setLoadingServer] = useState(true);
+
   const [author, setAuthor] = useState('');
   const [unit, setUnit] = useState('');
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/guestbook')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && Array.isArray(data.entries)) {
+          setServerEntries(data.entries);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingServer(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const entries: GuestEntryWithStatus[] = useMemo(() => {
+    return [...serverEntries, ...DEFAULT_ENTRIES];
+  }, [serverEntries]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -587,33 +608,81 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       return;
     }
 
-    const next: GuestEntry[] = [
-      {
-        id: String(Date.now()),
-        author: author.trim() || 'Khách tham quan',
-        unit: unit.trim() || undefined,
-        message: message.trim(),
-        date: new Date().toLocaleDateString('vi-VN'),
-      },
-      ...entries,
-    ];
-    setEntries(next);
     try {
-      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
+      const res = await fetch('/api/guestbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: author.trim() || 'Khách tham quan',
+          unit: unit.trim() || undefined,
+          message: message.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data?.error || 'Không thể gửi lưu bút lúc này.');
+        return;
+      }
+      if (isAdmin && data?.entry) {
+        setServerEntries((prev) => [data.entry, ...prev]);
+      }
+      setAuthor('');
+      setUnit('');
+      setMessage('');
+      setSuccessMsg(
+        data?.message ||
+          'Đã gửi lưu bút! Bài viết đang chờ Quản lý duyệt để hiển thị công khai.'
+      );
     } catch {
-      // ignore storage errors
+      setErrorMsg('Không kết nối được máy chủ lưu bút. Vui lòng thử lại sau.');
     }
-    setAuthor('');
-    setUnit('');
-    setMessage('');
-    setSuccessMsg('Đã ghi nhận lưu bút của bạn vào Sổ Vàng Di Sản.');
   };
 
-  const handleDeleteEntry = (id: string) => {
-    const next = entries.filter((item) => item.id !== id);
-    setEntries(next);
+  const handleUnlockAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
     try {
-      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
+      const res = await fetch(`/api/guestbook?adminPin=${encodeURIComponent(adminPin.trim())}`);
+      const data = await res.json();
+      if (!res.ok) {
+        setPinError(data?.error || 'Mã PIN quản trị không đúng.');
+        return;
+      }
+      setServerEntries(Array.isArray(data.entries) ? data.entries : []);
+      setIsAdmin(true);
+      setShowPinBox(false);
+    } catch {
+      setPinError('Không kết nối được máy chủ quản trị.');
+    }
+  };
+
+  const handleModerate = async (id: string, action: 'approve' | 'hide') => {
+    try {
+      const res = await fetch('/api/guestbook', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action, adminPin: adminPin.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.entries)) {
+        setServerEntries(data.entries);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDeleteEntry = async (id: string) => {
+    try {
+      const res = await fetch('/api/guestbook', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, adminPin: adminPin.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.entries)) {
+        setServerEntries(data.entries);
+      }
     } catch {
       // ignore
     }
@@ -725,13 +794,45 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
           </div>
         </form>
 
-        <div className="guest-section-title">
-          <span>TRANG LƯU BÚT TIÊU BIỂU ({entries.length})</span>
+        <div className="guest-section-title guest-section-header">
+          <span>
+            TRANG LƯU BÚT ({entries.length}){loadingServer ? ' · Đang tải...' : ''}
+          </span>
+          {!isAdmin ? (
+            <button
+              type="button"
+              className="admin-toggle-btn"
+              onClick={() => setShowPinBox((v) => !v)}
+            >
+              <Lock size={14} />
+              <span>Quản lý duyệt bài</span>
+            </button>
+          ) : (
+            <span className="admin-unlocked-pill">✓ Chế độ Quản trị viên</span>
+          )}
         </div>
+
+        {showPinBox && !isAdmin && (
+          <form onSubmit={handleUnlockAdmin} className="admin-pin-bar">
+            <input
+              type="password"
+              placeholder="Nhập mã PIN quản trị..."
+              value={adminPin}
+              onChange={(e) => setAdminPin(e.target.value)}
+            />
+            <button type="submit" className="btn-primary">
+              Mở khóa duyệt
+            </button>
+            {pinError && <span className="admin-pin-err">{pinError}</span>}
+          </form>
+        )}
 
         <div className="guest-grid-v2">
           {entries.map((item) => (
-            <div key={item.id} className="guest-card-v2">
+            <div
+              key={item.id}
+              className={`guest-card-v2 ${item.status === 'pending' ? 'is-pending' : ''}`}
+            >
               <div className="guest-card-top">
                 <div className="guest-author-group">
                   <span className="guest-seal">✦</span>
@@ -741,18 +842,42 @@ export const GuestbookModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   </div>
                 </div>
                 <div className="guest-date-group">
+                  {isAdmin && item.status === 'pending' && (
+                    <span className="admin-status-pending">Chờ duyệt</span>
+                  )}
                   <span className="guest-date-badge">
                     {item.isSample ? 'Lưu bút mẫu' : item.date}
                   </span>
-                  {!item.isSample && (
-                    <button
-                      type="button"
-                      className="guest-delete-btn"
-                      onClick={() => handleDeleteEntry(item.id)}
-                      title="Xóa lưu bút này"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                  {isAdmin && !item.isSample && (
+                    <>
+                      {item.status === 'pending' ? (
+                        <button
+                          type="button"
+                          className="guest-approve-btn"
+                          onClick={() => handleModerate(item.id, 'approve')}
+                          title="Duyệt cho hiển thị công khai"
+                        >
+                          ✓ Duyệt
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="guest-hide-btn"
+                          onClick={() => handleModerate(item.id, 'hide')}
+                          title="Ẩn bài viết này"
+                        >
+                          Ẩn
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="guest-delete-btn"
+                        onClick={() => handleDeleteEntry(item.id)}
+                        title="Xóa lưu bút này"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
