@@ -7,7 +7,6 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .splash-banner-img {
@@ -19,19 +18,33 @@
   animation: splashFadeIn 0.45s ease;
 }
 
-.splash-countdown-pill {
+.splash-enter-btn {
   position: fixed;
-  bottom: 22px;
-  right: 22px;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 3;
-  background: rgba(15, 23, 42, 0.72);
-  color: #fef3c7;
-  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  color: #fef08a;
+  border: 2px solid #facc15;
   border-radius: 999px;
-  padding: 8px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  backdrop-filter: blur(6px);
+  padding: 13px 40px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.splash-enter-btn:hover {
+  transform: translateX(-50%) translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+.splash-enter-btn:active {
+  transform: translateX(-50%) translateY(1px);
 }
 
 @keyframes splashFadeIn {

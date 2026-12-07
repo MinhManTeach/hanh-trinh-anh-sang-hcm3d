@@ -45,7 +45,6 @@ function detectZoneId(x: number, z: number): string {
 
 export function App() {
   const [introStage, setIntroStage] = useState<IntroStage>('splash');
-  const [splashSeconds, setSplashSeconds] = useState(5);
   const entered = introStage === 'entered';
   const walkTimersRef = useRef<number[]>([]);
   const virtualMoveRef = useRef({ forward: 0, right: 0 });
@@ -211,22 +210,6 @@ export function App() {
     teleportToZone(ZONES[nextIdx]);
   };
 
-  // 5-second splash screen before showing entrance gate
-  useEffect(() => {
-    if (introStage !== 'splash') return;
-    const interval = window.setInterval(() => {
-      setSplashSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          setIntroStage('gate');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [introStage]);
-
   // Sync Escape key closing overlays cleanly
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -255,9 +238,9 @@ export function App() {
         virtualMoveRef={virtualMoveRef}
       />
 
-      {/* 5-Second Splash Banner (Image 2) */}
+      {/* Welcome Banner (Uncle Ho & Soldiers) with "Lối vào" button */}
       {introStage === 'splash' && (
-        <div className="splash-overlay" onClick={() => setIntroStage('gate')}>
+        <div className="splash-overlay">
           <img
             src="/images/splash-banner.jpg"
             alt=""
@@ -269,9 +252,13 @@ export function App() {
             alt="Ban Chỉ Huy Quân Sự Xã Thạnh An - Không Gian Văn Hóa Hồ Chí Minh"
             className="splash-banner-img"
           />
-          <div className="splash-countdown-pill">
-            Vào cổng sau <strong>{splashSeconds}s</strong> · Chạm để tiếp tục →
-          </div>
+          <button
+            type="button"
+            className="splash-enter-btn"
+            onClick={() => setIntroStage('gate')}
+          >
+            Lối vào
+          </button>
         </div>
       )}
 
